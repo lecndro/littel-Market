@@ -1892,6 +1892,18 @@ function updatePigeons(dt) {
     else p.h.rotation.x = Math.max(0, Math.sin(performance.now() / 150 + p.ph)) * 0.8;   // pickt
   }
 }
+// Distanz-Culling: Möbel (samt Ware) weit vom Spieler werden gar nicht erst gezeichnet – spart Draw-Calls und Schattenbild
+let cullT = 0;
+function cullTick(dt) {
+  cullT -= dt; if (cullT > 0) return; cullT = 0.3;
+  const R = ({ low: 14, mid: 20, high: 26 }[settings.quality] || 20), R2 = R * R;
+  const cx = camera.position.x, cz = camera.position.z, watching = state.upgrades.secOffice && Math.hypot(player.x + 12.7, player.z - 6.3) < 6;   // am Überwachungsplatz alles zeigen (Kamerabilder)
+  for (const u of units) {
+    if (u.collider.minX > 1e5 || !u.group) continue;
+    const dx = u.x - cx, dz = u.z - cz, show = watching || u.kind === 'camera' || dx * dx + dz * dz < R2;
+    if (u.group.visible !== show) u.group.visible = show;
+  }
+}
 // Drei wehende Fahnen mit dem Ladennamen auf dem Parkplatz (Stoff wird jedes Bild leicht verformt)
 let flags = null;
 function makeFlags() {
@@ -1966,6 +1978,7 @@ function updateTruck(dt = 0.016) {
   }
 }
 function updateCity(dt) {
+  cullTick(dt);
   updateTruck(dt); updateFlags(performance.now() / 1000);
   updatePigeons(dt);
   if (window.__windU) window.__windU.value += dt * 1.3;
