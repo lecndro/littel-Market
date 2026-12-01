@@ -284,6 +284,15 @@
   </div>
 </div>
 
+<div id="tasks" class="overlay hidden" style="z-index:22">
+  <div class="card" style="max-width:720px">
+    <h2 style="margin-top:0">📋 Aufgabentafel</h2>
+    <p class="muted" style="margin:0 0 8px">Weise deinen <b>Auffüllern und Azubis</b> hier Zusatzaufgaben zu. Wer die Aufgabe <b>🏷 Preise auszeichnen</b> hat, zeichnet geänderte Preise selbst an den Regalfächern aus (und neue Ware beim Einräumen). Ohne Zuweisung machen sie das nicht – dann musst du es mit dem Etikettiergerät erledigen.</p>
+    <div id="tasksBody"></div>
+    <div style="text-align:center;margin-top:12px"><button id="tasksClose" class="gray">Schließen (Esc)</button></div>
+  </div>
+</div>
+
 <div id="pa" class="overlay hidden" style="z-index:22">
   <div class="card" style="max-width:680px">
     <h2 style="margin-top:0">🎙 Durchsage aufnehmen</h2>
@@ -1102,6 +1111,12 @@ float pNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * 
              mix(mix(pHash(i + vec3(0,0,1)), pHash(i + vec3(1,0,1)), f.x), mix(pHash(i + vec3(0,1,1)), pHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
 THREE.ShaderChunk.begin_vertex += '\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n';
+// Weg vom Comic-Look: alle Standard-/Physical-Materialien werden leicht entsättigt (Farben wirken natürlicher, weniger „bunt“)
+THREE.ShaderChunk.color_fragment += `
+#if defined( STANDARD ) || defined( PHYSICAL )
+{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(lm), diffuseColor.rgb, 0.84); }
+#endif
+`;
 THREE.ShaderChunk.map_fragment += `
 #if defined( STANDARD ) || defined( PHYSICAL )
 { float br = pNoise(vWPos * vec3(1.3, 1.3, 1.3)) * 0.6 + pNoise(vWPos * vec3(7.0, 7.0, 7.0)) * 0.4;
@@ -1424,7 +1439,15 @@ const carRimMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd1, metalness: 0
 const carHeadMat = new THREE.MeshStandardMaterial({ color: 0xfff7e0, emissive: 0xfff0c0, emissiveIntensity: 0.45, roughness: 0.2 });
 const carTailMat = new THREE.MeshStandardMaterial({ color: 0xa81212, emissive: 0xff1010, emissiveIntensity: 0.3, roughness: 0.3 });
 const carDarkMat = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.55 });
-let carBodyGeo = null, carGlassGeo = null, carWheelGeo = null, carRimGeo = null;
+let carBodyGeo = null, carGlassGeo = null, carWheelGeo = null, carRimGeo = null, _carX = null;
+/** Gemeinsame Auto-Zusätze: Kennzeichen-Geometrie & ein paar Kennzeichen-Texturen (deutsche Kennzeichen, zufällig). */
+function carExtras() {
+  if (_carX) return _carX;
+  const mk = (txt) => { const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#0a3d9a'; g.fillRect(0, 0, 26, h); g.fillStyle = '#fff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('D', 13, 52); g.fillStyle = '#111'; g.font = 'bold 40px "Segoe UI", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, 38, h / 2 + 3); g.strokeStyle = '#222'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); }); return t; };
+  const L = ['B', 'M', 'HH', 'K', 'F', 'S', 'DD', 'L'], A = 'ABCDEFGHKLMNPRSTUVWXYZ';
+  const tex = Array.from({ length: 6 }, (_, i) => mk(`${L[(i * 3) % L.length]} ${A[(i * 5) % A.length]}${A[(i * 7 + 2) % A.length]} ${100 + i * 137 % 899}`));
+  _carX = { plateGeo: new THREE.PlaneGeometry(0.52, 0.13), plateTex: tex }; return _carX;
+}
 function buildCar(color, len = 4.2, tall = 1) {
   if (!carBodyGeo) {
     const s = new THREE.Shape(); // Seitenprofil (x = Länge, y = Höhe)
@@ -1443,9 +1466,11 @@ function buildCar(color, len = 4.2, tall = 1) {
   const inner = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.08 });
   inner.add(new THREE.Mesh(carBodyGeo, paint));
   for (const g of carGlassGeo) { const m = new THREE.Mesh(g, carGlassMat); m.userData.noCast = true; inner.add(m); }
+  const wheels = [];
   for (const x of [1.28, -1.3]) for (const z of [-0.8, 0.8]) {
-    const w = new THREE.Mesh(carWheelGeo, carTireMat); w.position.set(x, 0.34, z); inner.add(w);
-    const r = new THREE.Mesh(carRimGeo, carRimMat); r.position.set(x, 0.34, z * 1.012); inner.add(r);
+    const w = new THREE.Mesh(carWheelGeo, carTireMat); w.position.set(x, 0.34, z); w.rotation.order = 'YXZ'; inner.add(w);
+    const r = new THREE.Mesh(carRimGeo, carRimMat); r.position.set(x, 0.34, z * 1.012); r.rotation.order = 'YXZ'; inner.add(r);
+    wheels.push({ tire: w, rim: r, front: x > 0 });
   }
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); inner.add(m); return m; };
   const bx = new THREE.BoxGeometry(1, 1, 1);
@@ -1454,10 +1479,34 @@ function buildCar(color, len = 4.2, tall = 1) {
   add(bx, carDarkMat, -2.13, 0.42, 0).scale.set(0.1, 0.14, 1.5);
   for (const z of [-0.98, 0.98]) add(bx, paint, 0.62, 1.05, z).scale.set(0.16, 0.1, 0.12); // Spiegel
   add(bx, carDarkMat, 0, 0.26, 0).scale.set(3.9, 0.12, 1.45);        // Unterboden
+  // Details: Kennzeichen vorn/hinten, Türfugen & Türgriffe, Antenne, Scheibenwischer, Schwellerleisten, Tankdeckel
+  const L = carExtras();
+  const plate = (x, ry) => { const m = new THREE.Mesh(L.plateGeo, new THREE.MeshStandardMaterial({ map: L.plateTex[Math.floor(Math.random() * L.plateTex.length)], roughness: 0.4 })); m.position.set(x, 0.47, 0); m.rotation.y = ry; inner.add(m); };
+  plate(2.19, Math.PI / 2); plate(-2.2, -Math.PI / 2);
+  for (const z of [-0.952, 0.952]) {
+    for (const x of [0.5, -0.66]) add(bx, carDarkMat, x, 0.82, z).scale.set(0.012, 0.52, 0.012);           // Türfugen
+    for (const x of [0.12, -0.95]) add(bx, carRimMat, x, 0.9, z * 1.004).scale.set(0.16, 0.025, 0.02);      // Türgriffe
+    add(bx, carDarkMat, 0.1, 0.43, z).scale.set(2.5, 0.07, 0.02);                                         // Schwellerleiste
+  }
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 5), carDarkMat, -1.1, 1.55, 0.45).rotation.z = 0.12;     // Dachantenne
+  for (const z of [-0.45, 0.2]) { const w = add(bx, carDarkMat, 0.93, 0.96, z); w.scale.set(0.02, 0.015, 0.5); w.rotation.y = 0.0; w.rotation.z = -0.62; }   // Scheibenwischer
+  add(bx, carRimMat, -1.25, 0.98, 0.955).scale.set(0.12, 0.12, 0.012);                                       // Tankdeckel
   inner.rotation.y = -Math.PI / 2;   // Front → +z
   inner.scale.set(1, 1, 1);
-  const outer = new THREE.Group(); outer.add(inner); outer.scale.set(1, tall, len / 4.2);
+  const outer = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.order = 'YXZ'; tilt.add(inner); outer.add(tilt); outer.scale.set(1, tall, len / 4.2);
+  outer.userData.wheels = wheels; outer.userData.tilt = tilt;
   return outer;
+}
+/** Fahrzeug-Animation: Räder drehen sich mit der Strecke, Vorderräder lenken, Karosserie nickt beim Beschleunigen/Bremsen und neigt sich in Kurven. */
+function animateCar(g, v, dt, dRot) {
+  const ud = g.userData; if (!ud.wheels || dt <= 0) return;
+  const spin = v * dt / 0.34, steerT = clamp(dRot / dt * 0.45, -0.5, 0.5);
+  ud.steer = (ud.steer || 0) + (steerT - (ud.steer || 0)) * Math.min(1, dt * 8);
+  for (const w of ud.wheels) { w.tire.rotation.z -= spin; w.rim.rotation.z -= spin; if (w.front) { w.tire.rotation.y = w.rim.rotation.y = ud.steer; } }
+  const a = (v - (ud.v ?? v)) / dt; ud.v = v;
+  ud.pitch = (ud.pitch || 0) + (clamp(a * 0.006, -0.05, 0.05) - (ud.pitch || 0)) * Math.min(1, dt * 5);   // Gas: Front hebt sich, Bremsen: Front taucht ab
+  ud.roll = (ud.roll || 0) + (clamp(-dRot / dt * v * 0.004, -0.06, 0.06) - (ud.roll || 0)) * Math.min(1, dt * 5);
+  ud.tilt.rotation.x = ud.pitch; ud.tilt.rotation.z = ud.roll;
 }
 const city = { night: 0, cars: [], mats: [], lampMat: null };
 {
@@ -1620,6 +1669,15 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
       const ux = cx + rr(-w * 0.3, w * 0.3), uz = cz + rr(-d * 0.3, d * 0.3), s = rr(0.8, 2.2);
       lq(roofB, ux - s / 2, ux + s / 2, uz - s * 0.35, uz + s * 0.35, h, h + rr(0.8, 1.8));
     }
+    // Details: Fallrohre an den Vorderkanten, Klimageräte, Antennen, Schornstein, Wassertank auf hohen Häusern
+    for (const sx of [x0 + 0.5, x1 - 0.5]) lq(darkB, sx - 0.05, sx + 0.05, z1, z1 + 0.1, 0.3, h - 0.3);
+    for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {
+      const ux = cx + rr(-w * 0.35, w * 0.3), uz = cz + rr(-d * 0.35, d * 0.3);
+      lq(darkB, ux, ux + 1.2, uz, uz + 0.8, h, h + 0.55); lq(darkB, ux + 0.12, ux + 1.08, uz + 0.1, uz + 0.7, h + 0.55, h + 0.64);
+    }
+    if (rnd() < 0.55) { const ax = cx + rr(-w * 0.3, w * 0.3), az = cz + rr(-d * 0.3, d * 0.3), ah = rr(2.5, 5); lq(darkB, ax - 0.03, ax + 0.03, az - 0.03, az + 0.03, h, h + ah); lq(darkB, ax - 0.45, ax + 0.45, az - 0.02, az + 0.02, h + ah * 0.6, h + ah * 0.6 + 0.05); lq(darkB, ax - 0.3, ax + 0.3, az - 0.02, az + 0.02, h + ah * 0.8, h + ah * 0.8 + 0.05); }
+    if (rnd() < 0.3) { const kx = cx + rr(-w * 0.3, w * 0.3), kz = cz + rr(-d * 0.3, d * 0.3); lq(roofB, kx, kx + 0.8, kz, kz + 0.8, h, h + rr(1.6, 2.6)); lq(darkB, kx - 0.05, kx + 0.85, kz - 0.05, kz + 0.85, h + 2.6, h + 2.75); }
+    if (h > 20 && rnd() < 0.35) { const tx = cx + rr(-w * 0.2, w * 0.2), tz = cz + rr(-d * 0.2, d * 0.2); lq(darkB, tx, tx + 2.4, tz, tz + 2.4, h + 1.2, h + 3.4); for (const [px, pz] of [[0.1, 0.1], [2.2, 0.1], [0.1, 2.2], [2.2, 2.2]]) lq(darkB, tx + px, tx + px + 0.1, tz + pz, tz + pz + 0.1, h, h + 1.2); }
   };
 
   // --- Straßen & Gehwege ---
@@ -1679,7 +1737,7 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
   }
   facB.forEach((b, i) => bake(b, facadeMats[i]));
   shopB.forEach((b, i) => bake(b, shopMats[i]));
-  bake(roofB, roofMat); bake(whiteB, whiteMat); bake(paveB, paveMat);
+  bake(roofB, roofMat); bake(whiteB, whiteMat); bake(paveB, paveMat); bake(darkB, darkMat);
 
   // --- Laubbäume (Stamm + Krone aus vielen unregelmäßigen Blattkugeln), alles als Instanzen ---
   {
@@ -1694,10 +1752,17 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
       for (let x = bx0 + 4; x < bx1; x += 11) { if (rnd() < 0.7) spots.push([x, bz0]); if (rnd() < 0.7) spots.push([x, bz1]); }
       for (let z = bz0 + 4; z < bz1; z += 11) { if (rnd() < 0.7) spots.push([bx0, z]); if (rnd() < 0.7) spots.push([bx1, z]); }
     }
-    const BLOBS = 7, n = spots.length;
-    const blobGeo = new THREE.SphereGeometry(1, 14, 10);
-    { const p = blobGeo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + (Math.sin(v.x * 4.1 + v.y * 3.3) * Math.cos(v.z * 3.7 + v.x * 2.1)) * 0.16; p.setXYZ(i, v.x * k, v.y * k, v.z * k); } blobGeo.computeVertexNormals(); }
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+    const BLOBS = 20, n = spots.length;           // viele kleinere Laubbüschel statt weniger großer Kugeln: Krone wirkt zerklüfteter, natürlicher
+    const blobGeo = new THREE.SphereGeometry(1, 11, 8);
+    { const p = blobGeo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + (Math.sin(v.x * 5.3 + v.y * 4.1) * Math.cos(v.z * 4.7 + v.x * 3.1) * 0.22 + Math.sin(v.y * 11 + v.z * 9) * 0.1); p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k); } blobGeo.computeVertexNormals(); }
+    // Laubtextur: viele kleine Blätter in hellen/dunklen Tönen (wirkt als Detail- und Bump-Map auf den Büscheln)
+    const leafTex = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, w, h); let s = 11; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 1500; i++) { const x = rn() * w, y = rn() * h, l = 4 + rn() * 9, a = rn() * 3.14, v = 120 + rn() * 130 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, l, l * 0.4, a, 0, 7); g.fill(); }
+      for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(40,40,40,0.55)'; g.beginPath(); g.ellipse(rn() * w, rn() * h, 3 + rn() * 5, 1.5, rn() * 3.14, 0, 7); g.fill(); }
+    });
+    leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.repeat.set(3, 2);
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: leafTex, bumpMap: leafTex, bumpScale: 2.2 });
     window.__windU = window.__windU || { value: 0 };
     crownMat.onBeforeCompile = sh => {                       // Wind: Baumkronen wiegen sich leicht (höher = stärker)
       sh.uniforms.uWind = window.__windU;
@@ -1716,13 +1781,15 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.24, 1, 9).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x5a4331, roughness: 1 }), n);
     const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
     spots.forEach(([x, z], i) => {
-      const th = rr(2.6, 4.2), s = rr(0.85, 1.25), hue = rr(0.22, 0.31), lig = rr(0.22, 0.34);
+      const th = rr(2.6, 4.2), s = rr(0.85, 1.25), hue = rr(0.2, 0.28), lig = rr(0.17, 0.27);
       trunk.setMatrixAt(i, M4.compose(new THREE.Vector3(x, 0, z), q.identity(), new THREE.Vector3(s, th, s)));
       for (let k = 0; k < BLOBS; k++) {
-        const a = rnd() * Math.PI * 2, r = k === 0 ? 0 : rr(0.8, 1.7) * s, bs = rr(1.1, 1.9) * s;
+        const a = rnd() * Math.PI * 2, rad = k < 3 ? rr(0, 0.5) : rr(0.5, 1.8), r = rad * s, bs = (k < 3 ? rr(0.9, 1.25) : rr(0.5, 0.95)) * s;
+        const hy = th + 0.7 + (k < 3 ? rr(0.5, 1.5) : rr(-0.3, 2.0)) * s;                       // Krone eiförmig: innen höher, außen tiefer
         e.set(rnd() * 3, rnd() * 3, rnd() * 3);
-        crown.setMatrixAt(i * BLOBS + k, M4.compose(new THREE.Vector3(x + Math.cos(a) * r, th + 0.8 + rr(-0.2, 1.5) * s + (k === 0 ? 0.9 : 0), z + Math.sin(a) * r), q.setFromEuler(e), new THREE.Vector3(bs, bs * rr(0.75, 0.95), bs)));
-        col.setHSL(hue + rr(-0.02, 0.03), rr(0.42, 0.6), lig + rr(-0.05, 0.08)); crown.setColorAt(i * BLOBS + k, col);
+        crown.setMatrixAt(i * BLOBS + k, M4.compose(new THREE.Vector3(x + Math.cos(a) * r, hy - rad * 0.25 * s, z + Math.sin(a) * r), q.setFromEuler(e), new THREE.Vector3(bs, bs * rr(0.7, 0.9), bs)));
+        const sunSide = clamp((Math.cos(a) * 0.4 + (hy - th) * 0.15), -0.5, 0.5);                // grob: oben/Sonnenseite heller, unten dunkler
+        col.setHSL(hue + rr(-0.025, 0.03), rr(0.3, 0.5), clamp(lig + sunSide * 0.08 + rr(-0.05, 0.07), 0.1, 0.34)); crown.setColorAt(i * BLOBS + k, col);
       }
     });
     crown.instanceMatrix.needsUpdate = true; crown.instanceColor.needsUpdate = true; trunk.instanceMatrix.needsUpdate = true;
@@ -1838,14 +1905,30 @@ function initCityPeople() {
     cityPeople.push({ P, pts, len, s: Math.random() * len, dir: Math.random() < 0.5 ? 1 : -1, v: 1.1 + Math.random() * 0.6, ph: Math.random() * 6, off: (Math.random() - 0.5) * 1.6 });
   }
 }
+/** Knie und Ellbogen beugen: Wade klappt beim Durchschwingen nach hinten, Unterarm folgt der Armhebung (vorwärts). Funktioniert für jede Pose. */
+function bendJoints(P, cs, G0, amp) {
+  const kf = 1.6 * amp * G0;
+  if (P.legL?.calf) { P.legL.calf.rotation.x = Math.max(0, -cs) * kf; P.legR.calf.rotation.x = Math.max(0, cs) * kf; }
+  for (const arm of [P.armL, P.armR]) if (arm?.fore) arm.fore.rotation.x = -(0.1 + clamp(-arm.rotation.x, 0, 2.2) * 0.4);
+}
 function updateCityPeople(dt) {
   if (!cityPeople.length) initCityPeople();
   for (const c of cityPeople) {
     c.s = (c.s + c.dir * c.v * dt + c.len) % c.len; c.ph += dt * c.v * 5.4;
     let d = c.s, i = 0;
     for (; i < c.pts.length; i++) { const a = c.pts[i], b = c.pts[(i + 1) % c.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { const t = d / l, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; const x = a[0] + (b[0] - a[0]) * t - dz * c.off, z = a[1] + (b[1] - a[1]) * t + dx * c.off; c.P.group.position.set(x, 0.12, z); c.P.group.rotation.y = Math.atan2(dx * c.dir, dz * c.dir); break; } d -= l; }
-    const sw = Math.sin(c.ph) * 0.5; c.P.legL.rotation.x = sw; c.P.legR.rotation.x = -sw; c.P.armL.rotation.x = -sw * 0.7; c.P.armR.rotation.x = sw * 0.7;
-    if (c.P.torso) { c.P.torso.position.y = 1.11 + Math.abs(Math.sin(c.ph)) * 0.012; c.P.head.position.y = 1.58 + Math.abs(Math.sin(c.ph)) * 0.015; }
+    const sn = Math.sin(c.ph), cs = Math.cos(c.ph), amp = 0.3 + 0.2 * clamp(c.v / 1.5, 0, 1.7), sw = sn * amp;
+    c.legBase ??= c.P.legL.position.y;
+    c.P.legL.rotation.x = sn * amp * (sn > 0 ? 1.18 : 0.78); c.P.legR.rotation.x = -sn * amp * (-sn > 0 ? 1.18 : 0.78);
+    c.P.legL.position.y = c.legBase + Math.max(0, -cs) * 0.014; c.P.legR.position.y = c.legBase + Math.max(0, cs) * 0.014;
+    c.P.armL.rotation.x = -sw * 1.15 - Math.max(0, sn) * 0.1; c.P.armR.rotation.x = sw * 1.15 - Math.max(0, -sn) * 0.1;
+    bendJoints(c.P, cs, 1, amp);
+    if (c.P.torso) {
+      c.P.torso.position.y = 1.11 + Math.abs(sn) * 0.012; c.P.torso.position.x = sn * 0.014; c.P.torso.rotation.y = sn * 0.08; c.P.torso.rotation.z = cs * 0.02; c.P.torso.rotation.x = 0.05;
+      c.P.head.position.y = 1.58 + Math.abs(sn) * 0.015; c.P.head.rotation.x = -0.03;
+      if (c.P.cloth) for (const k of c.P.cloth) { k.rotation.y = sn * 0.08; k.rotation.z = cs * 0.02; k.rotation.x = 0.05; k.position.x = c.P.torso.position.x; }
+      if (c.P.skirt) { c.P.skirt.rotation.x = sn * 0.09; c.P.skirt.scale.z = 1 + Math.abs(sn) * 0.06; }
+    }
   }
 }
 /** Kleiner Hund (läuft bei manchen Kunden mit): Körper, Kopf, Schnauze, Schlappohren, vier Beine, Schwanz. */
@@ -1859,6 +1942,18 @@ function makeDog() {
   const legs = [[-1, 0.12], [1, 0.12], [-1, -0.12], [1, -0.12]].map(([sx, z]) => add(new THREE.CylinderGeometry(0.018, 0.016, 0.2, 5).translate(0, -0.1, 0), fur, sx * 0.055, 0.22, z));
   const tail = add(new THREE.CylinderGeometry(0.01, 0.018, 0.16, 5).translate(0, 0.08, 0), fur, 0, 0.33, -0.2); tail.rotation.x = -0.9;
   return { g, legs, tail, head };
+}
+// Straßendetails: Gullideckel, Abflussgitter am Bordstein, Asphaltflicken, Reifenspuren (flache Decals, einmal erzeugt)
+let streetDetail = false;
+function makeStreetDetails() {
+  streetDetail = true;
+  const man = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#3d3f43'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#25272a'; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.lineWidth = 3; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(24, 64 + i * 12); g.lineTo(104, 64 + i * 12); g.stroke(); } });
+  const grate = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#2b2d31'; g.fillRect(0, 0, w, h); g.fillStyle = '#16171a'; for (let x = 8; x < w - 4; x += 14) g.fillRect(x, 6, 7, h - 12); g.strokeStyle = '#4a4d52'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4); });
+  const mk = (map, w, d, x, z, ry = 0, y = 0.127, opa = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0.3, transparent: opa < 1, opacity: opa, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry; m.position.set(x, y, z); m.userData.noCast = true; scene.add(m); };
+  for (const x of [-55, -34, -12, 14, 38, 60]) mk(man, 0.8, 0.8, x, 45.6 + (x % 3) * 0.2);                         // Gullideckel
+  for (const x of [-48, -22, 6, 30, 52]) mk(grate, 0.9, 0.45, x, 43.55);                                          // Abflussgitter am Bordstein
+  const patch = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#26282c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2); });
+  for (const [x, z, w, d] of [[-28, 47.4, 2.4, 1.1], [18, 45.2, 1.6, 2.2], [-8, 47.6, 3.1, 0.9], [44, 46.2, 1.4, 1.4]]) mk(patch, w, d, x, z, 0, 0.1275, 0.85);   // Asphaltflicken
 }
 // Tauben auf dem Vorplatz: picken, laufen ein paar Schritte, fliegen auf, wenn man zu nah kommt
 let pigeons = null;
@@ -1893,9 +1988,10 @@ function updatePigeons(dt) {
   }
 }
 // Distanz-Culling: Möbel (samt Ware) weit vom Spieler werden gar nicht erst gezeichnet – spart Draw-Calls und Schattenbild
-let cullT = 0;
+let cullT = 0, taskKey = '';
 function cullTick(dt) {
   cullT -= dt; if (cullT > 0) return; cullT = 0.3;
+  { const k = workers.filter(w => TASK_ROLES.has(w.role) && w.labelTask).map(w => w.name).join('|'); if (k !== taskKey) { taskKey = k; drawTaskBoard(); } }   // Tafel zeigt immer den aktuellen Stand
   const R = ({ low: 14, mid: 20, high: 26 }[settings.quality] || 20), R2 = R * R;
   const cx = camera.position.x, cz = camera.position.z, watching = state.upgrades.secOffice && Math.hypot(player.x + 12.7, player.z - 6.3) < 6;   // am Überwachungsplatz alles zeigen (Kamerabilder)
   for (const u of units) {
@@ -1957,6 +2053,11 @@ function updateTruck(dt = 0.016) {
     for (const x of [-1.2, 1.2]) for (const z of [-3, 1.9]) { const w = add(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 14).rotateZ(Math.PI / 2), blk, x, 0.45, z); w.userData.noCast = false; }
     g.rotation.y = Math.PI; scene.add(g); truck = g;
   }
+  // Rolltor: öffnet, sobald der Lieferwagen anrückt, bleibt beim Entladen offen und schließt, wenn er abfährt
+  { const want = truckState === 'arriving' || truckState === 'unloading' ? 1 : 0, prev = doorOpen;
+    doorOpen += Math.max(-dt * 0.5, Math.min(dt * 0.5, want - doorOpen));
+    if (Math.abs(doorOpen - prev) > 0.0001 && Math.floor(prev * 6) !== Math.floor(doorOpen * 6)) blip(70 + doorOpen * 60, 0.09, 'sawtooth', 0.025);   // Rattern
+    if (rolltorMesh) { const s = Math.max(0.04, 1 - doorOpen * 0.96); rolltorMesh.scale.y = s; rolltorMesh.position.y = 2.9 - 1.45 * s; rolltorMesh.visible = doorOpen < 0.995; } }
   const parkZ = lagerMinZ() - 5.2, FAR = 34, ease = t => 1 - Math.pow(1 - Math.min(1, t), 3);
   if (truckState === 'idle') {
     truck.visible = false;
@@ -1978,6 +2079,7 @@ function updateTruck(dt = 0.016) {
   }
 }
 function updateCity(dt) {
+  if (!streetDetail) makeStreetDetails();
   cullTick(dt);
   updateTruck(dt); updateFlags(performance.now() / 1000);
   updatePigeons(dt);
@@ -1988,6 +2090,7 @@ function updateCity(dt) {
     if (c.t > 140) c.t = -140; else if (c.t < -140) c.t = 140;
     if (c.l.axis === 'x') { c.g.position.set(c.t, 0, c.l.c); c.g.rotation.y = c.l.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
     else { c.g.position.set(c.l.c, 0, c.t); c.g.rotation.y = c.l.dir > 0 ? 0 : Math.PI; }
+    animateCar(c.g, c.v, dt, 0);                                    // Verkehr: Räder drehen sich
   }
 }
 // =====================================================================
@@ -2191,6 +2294,7 @@ const pylonMat = new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIn
   g.fillStyle = '#fff'; g.font = 'bold 40px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MARKT', w / 2, 30);
   g.fillStyle = '#233'; g.font = 'bold 30px "Segoe UI", sans-serif'; g.fillText('Täglich frisch', w / 2, 100); g.font = '26px "Segoe UI", sans-serif'; g.fillText('8 – 20 Uhr', w / 2, 140); g.fillText('Parkplatz ▸', w / 2, 178);
 }) });
+let rolltorMesh = null, doorOpen = 0;
 /** Baut Wände, Böden, Decken und Lieferzone passend zur aktuellen Gebäudegröße (neu) auf. */
 function buildShell() {
   shell.clear();
@@ -2266,7 +2370,9 @@ function buildShell() {
     wallZ(-12 - WT / 2, -22, -14);
   }
   wallZ(-2, LZ, -14, 0.2);
-  wall(-2.1, 12 + WT, LZ - WT / 2);
+  wall(-2.1, 7.8, LZ - WT / 2); wall(11.2, 12 + WT, LZ - WT / 2);               // Rückwand mit Öffnung für das Rolltor (x 7,8–11,2)
+  b(3.4, WH - 2.9, WT, 9.5, 2.9 + (WH - 2.9) / 2, LZ - WT / 2, M.wall, { block: true });   // Sturz über dem Tor
+  b(3.4, 2.9, 0.1, 9.5, 1.45, LZ - 0.06, new THREE.MeshBasicMaterial({ visible: false }), { collide: true, block: true });   // unsichtbare Sperre: man läuft nicht aus dem offenen Tor
   wallZ(12 + WT / 2, LZ - WT, -14);
 
   // Anbau links: Büro der Geschäftsführung (z -6..2.4) und ggf. Detektivbüro (z 2.4..10)
@@ -2299,7 +2405,7 @@ function buildShell() {
 
   // Lieferzone mit Rolltor an der Lager-Rückwand
   shellPlane(4.2, 3.2, 9.5, 0.006, LZ + 1.8, dzMat);
-  b(3.4, 2.9, 0.06, 9.5, 1.45, LZ + 0.03, rolltorMat);
+  rolltorMesh = b(3.4, 2.9, 0.06, 9.5, 1.45, LZ + 0.03, rolltorMat);   // Rolltor – fährt hoch, wenn der Lieferwagen kommt (siehe updateTruck)
   const lbl = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.55), dzLabelMat);
   lbl.position.set(9.5, 3.15, LZ + 0.07); shell.add(lbl);
 
@@ -2339,7 +2445,10 @@ function buildShell() {
     // Lager: rechte & hintere Außenwand (und linke, wenn kein Personalraum davor steht)
     const lz = LZ - 0.3, ln = -14.3 - lz;
     plate(12.32, (lz - 14.3) / 2, 0.04, ln); plinth(12.36, (lz - 14.3) / 2, 0.12, ln); band(12.345, (lz - 14.3) / 2, 0.03, ln);
-    plate(5.15, lz - 0.02, 14.6, 0.04); plinth(5.15, lz - 0.06, 14.8, 0.12); band(5.15, lz - 0.035, 14.6, 0.03);
+    plate(2.78, lz - 0.02, 9.9, 0.04); plinth(2.78, lz - 0.06, 10.1, 0.12);            // Rückwand außen – links vom Rolltor (x 7,7–11,3 bleibt offen)
+    plate(11.9, lz - 0.02, 1.2, 0.04); plinth(11.9, lz - 0.06, 1.4, 0.12);              // … und rechts davon
+    plate(9.5, lz - 0.02, 3.6, 0.04, 2.9, WH - 2.9);                                    // Blech über dem Tor
+    band(5.15, lz - 0.035, 14.6, 0.03);
     if (!staffRoom) { plate(-2.32, (lz - 14.3) / 2, 0.04, ln); plinth(-2.36, (lz - 14.3) / 2, 0.12, ln); }
     // Personalraum
     if (staffRoom) { plate(-12.32, -18.1, 0.04, 8.2); plinth(-12.36, -18.1, 0.12, 8.4); plate(-7.15, -22.32, 10.5, 0.04); plinth(-7.15, -22.36, 10.7, 0.12); band(-7.15, -22.335, 10.5, 0.03); }
@@ -4266,47 +4375,104 @@ const pegboardMat = new THREE.MeshStandardMaterial({ color: 0x5d6d7e });
 
 const labelerOrange = new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.45 });
 const labelRollMat = new THREE.MeshStandardMaterial({ color: 0xfdfefe, roughness: 0.8 });
+// Werkzeug-Modelle (Besen, Wischmopp, Etikettiergerät, Werkzeugkasten) – detailreich, jeweils mit Ursprung am Boden.
+let _tm = null;
+const toolMats = () => _tm ||= {
+  wood: new THREE.MeshStandardMaterial({ color: 0xb9925e, roughness: 0.65 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x8a6a3e, roughness: 0.7 }),
+  alu: new THREE.MeshStandardMaterial({ color: 0xc5ccd3, metalness: 0.85, roughness: 0.3 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xe3e8ec, metalness: 1, roughness: 0.12 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.85 }),
+  plasticRed: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4 }),
+  plasticBlue: new THREE.MeshStandardMaterial({ color: 0x2471a3, roughness: 0.4 }),
+  plasticOrange: new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.38 }),
+  bristle: new THREE.MeshStandardMaterial({ color: 0xd8b878, roughness: 1 }),
+  bristleDark: new THREE.MeshStandardMaterial({ color: 0x9c7a44, roughness: 1 }),
+  cotton: new THREE.MeshStandardMaterial({ color: 0xeceff1, roughness: 1 }),
+  cottonGrey: new THREE.MeshStandardMaterial({ color: 0xcfd4d8, roughness: 1 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.8, roughness: 0.4 }),
+  toolRed: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.38, metalness: 0.25 }),
+  toolRedDark: new THREE.MeshStandardMaterial({ color: 0x8e2a20, roughness: 0.45, metalness: 0.3 }),
+  paper: new THREE.MeshStandardMaterial({ color: 0xfdfdf8, roughness: 0.9 }),
+};
+/** Viele einzelne Borsten/Fäden zu EINER Geometrie verschmelzen. */
+function strandsGeo(list) { return mergeGroups(list.map(g => [g, 0])); }
 function makeToolModel(kind) {
-  const g = new THREE.Group();
+  const T = toolMats(), g = new THREE.Group();
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
   if (kind === 'toolbox') {
-    // Roter Werkzeugkasten mit Griff
-    const red = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4, metalness: 0.3 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.2), red); body.position.y = 0.09; g.add(body);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.03, 0.21), new THREE.MeshStandardMaterial({ color: 0x922b21 })); lid.position.y = 0.19; g.add(lid);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.03), M.dark); handle.position.y = 0.26; g.add(handle);
-    for (const x of [-0.09, 0.09]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.02), M.dark); p.position.set(x, 0.23, 0); g.add(p); }
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.01), new THREE.MeshStandardMaterial({ color: 0xbdc3c7, metalness: 0.8 }));
-    latch.position.set(0, 0.16, 0.105); g.add(latch);
+    // Roter Stahlblech-Werkzeugkasten: Korpus mit Sicke, gewölbter Deckel, Eckkappen, Bügelgriff, zwei Verschlüsse, Schild
+    add(new THREE.BoxGeometry(0.42, 0.13, 0.2), T.toolRed, 0, 0.065, 0);
+    add(new THREE.BoxGeometry(0.43, 0.012, 0.21), T.toolRedDark, 0, 0.134, 0);                          // Absatz zwischen Korpus & Deckel
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.43, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.4, 1), T.toolRed, 0, 0.14, 0);   // flach gewölbter Deckel
+    for (const y of [0.035, 0.1]) add(new THREE.BoxGeometry(0.424, 0.006, 0.204), T.toolRedDark, 0, y, 0);                                    // Sicken
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0.012, 0.125]) add(new THREE.BoxGeometry(0.03, 0.026, 0.03), T.alu, sx * 0.205, y, sz * 0.095);   // Eckkappen
+    add(new THREE.TorusGeometry(0.075, 0.007, 8, 16, Math.PI), T.alu, 0, 0.19, 0, 0, 0, 0);              // Bügelgriff
+    add(new THREE.BoxGeometry(0.03, 0.025, 0.03), T.rubber, -0.075, 0.19, 0); add(new THREE.BoxGeometry(0.03, 0.025, 0.03), T.rubber, 0.075, 0.19, 0);
+    add(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 10).rotateZ(Math.PI / 2), T.plasticOrange, 0, 0.222, 0);   // Griffüberzug
+    for (const x of [-0.13, 0.13]) { add(new THREE.BoxGeometry(0.045, 0.045, 0.012), T.chrome, x, 0.122, 0.108); add(new THREE.BoxGeometry(0.02, 0.014, 0.016), T.steel, x, 0.138, 0.112); }
+    const plate = add(new THREE.PlaneGeometry(0.09, 0.03), new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (c, w, h) => { c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#c0392b'; c.font = 'bold 28px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TECHNIK', w / 2, h / 2 + 1); }) }), 0, 0.07, 0.1015);
     return g;
   }
   if (kind === 'labeler') {
-    // Etikettiergerät (Preisauszeichner) – zeigt nach -z
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.13, 0.06), M.dark);
-    handle.position.set(0, 0.065, 0.02); handle.rotation.x = -0.25; g.add(handle);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.22), labelerOrange);
-    body.position.set(0, 0.16, -0.04); g.add(body);
-    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 16).rotateZ(Math.PI / 2), labelRollMat);
-    roll.position.set(0, 0.22, 0.04); g.add(roll);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.05), M.dark);
-    nose.position.set(0, 0.13, -0.17); g.add(nose);
-    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.07, 0.03), M.frame);
-    trigger.position.set(0, 0.09, -0.04); g.add(trigger);
+    // Handetikettierer (Preisauszeichner), zeigt nach -z: Pistolengriff mit Rillen, Abzug, Gehäuse mit Rollenhalter, Etikettenrolle, Zahlenräder, Druckkopf mit Walze
+    add(new THREE.CapsuleGeometry(0.024, 0.075, 4, 10), T.rubber, 0, 0.065, 0.04, -0.28, 0, 0);            // Griff
+    add(new THREE.BoxGeometry(0.075, 0.09, 0.22), T.plasticOrange, 0, 0.165, -0.04);                       // Gehäuse
+    add(new THREE.BoxGeometry(0.078, 0.02, 0.22), T.rubber, 0, 0.215, -0.04);                              // Deckelkappe
+    add(new THREE.BoxGeometry(0.01, 0.07, 0.19), T.plasticRed, 0.0425, 0.165, -0.04);                      // Zierstreifen rechts
+    add(new THREE.BoxGeometry(0.01, 0.07, 0.19), T.plasticRed, -0.0425, 0.165, -0.04);
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.036, 22).rotateZ(Math.PI / 2), T.paper, 0, 0.255, 0.04);   // Etikettenrolle (weiß)
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.042, 14).rotateZ(Math.PI / 2), T.plasticOrange, 0, 0.255, 0.04);   // Rollenkern
+    add(new THREE.CylinderGeometry(0.0525, 0.0525, 0.004, 22).rotateZ(Math.PI / 2), T.plasticRed, 0.019, 0.255, 0.04);   // farbige Seitenscheibe
+    add(new THREE.BoxGeometry(0.034, 0.002, 0.14), T.paper, 0, 0.222, -0.075, 0.12, 0, 0);                  // Etikettenband zum Druckkopf
+    for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.0135, 0.0135, 0.012, 14).rotateZ(Math.PI / 2), T.chrome, 0.043, 0.19, -0.015 - i * 0.03);   // Zahlenräder
+    const disp = add(new THREE.PlaneGeometry(0.1, 0.034), new THREE.MeshBasicMaterial({ map: canvasTex(128, 40, (c, w, h) => { c.fillStyle = '#e8e2a8'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = 'bold 26px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1,99 €', w / 2, h / 2 + 1); }) }), 0.0385, 0.145, -0.06, 0, Math.PI / 2, 0);   // Preis-Anzeige seitlich
+    add(new THREE.BoxGeometry(0.05, 0.05, 0.05), T.steel, 0, 0.135, -0.165);                                // Druckkopf
+    add(new THREE.CylinderGeometry(0.014, 0.014, 0.055, 12).rotateZ(Math.PI / 2), T.rubber, 0, 0.115, -0.2);   // Andruckwalze
+    add(new THREE.BoxGeometry(0.036, 0.012, 0.03), T.chrome, 0, 0.162, -0.19);                              // Abreißkante
+    add(new THREE.BoxGeometry(0.014, 0.06, 0.03), T.plasticRed, 0, 0.1, -0.02, 0.3, 0, 0);                   // Abzug
     return g;
   }
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.3, 8), stickMat);
-  stick.position.y = 0.72; g.add(stick);
-  if (kind === 'broom') {
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.09), new THREE.MeshStandardMaterial({ color: 0x922b21 }));
-    head.position.y = 0.09; g.add(head);
-    const bristles = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.07, 0.07), new THREE.MeshStandardMaterial({ color: 0xd6b26e, roughness: 1 }));
-    bristles.position.y = 0.035; g.add(bristles);
+  const isBroom = kind === 'broom';
+  // gemeinsamer Stiel: sich leicht verjüngend, oben Gummikappe mit Aufhängeöse, unten Metallhülse
+  const stickMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0155, 1.28, 12), isBroom ? T.wood : T.alu); stickMesh.position.y = 0.76; g.add(stickMesh);
+  add(new THREE.CylinderGeometry(0.0185, 0.0185, 0.02, 12), T.rubber, 0, 1.41, 0);
+  add(new THREE.TorusGeometry(0.014, 0.004, 6, 14), T.steel, 0, 1.43, 0, Math.PI / 2, 0, 0);               // Aufhängeöse
+  if (isBroom) {
+    // Stubenbesen: Holzstiel, Metallhülse, roter Kunststoffkopf, viele einzelne Borsten (leicht gespreizt)
+    add(new THREE.CylinderGeometry(0.0175, 0.025, 0.1, 12), T.chrome, 0, 0.17, 0);                          // Hülse
+    add(new THREE.BoxGeometry(0.42, 0.045, 0.085), T.plasticRed, 0, 0.095, 0);                              // Kopf
+    add(new THREE.BoxGeometry(0.44, 0.012, 0.09), T.rubber, 0, 0.07, 0);                                   // Gummischutz
+    const list = [], m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
+    for (let ix = 0; ix < 21; ix++) for (let iz = 0; iz < 4; iz++) {
+      const x = -0.2 + ix * 0.02, z = -0.03 + iz * 0.02 + (ix % 2) * 0.004, len = 0.075 + ((ix * 7 + iz * 3) % 5) * 0.003;
+      const c = new THREE.CylinderGeometry(0.0075, 0.0105, len, 5).translate(0, -len / 2, 0);
+      e.set(z * 1.6 + (iz - 1.5) * 0.04, 0, -x * 0.5); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0.066, z), q, new THREE.Vector3(1, 1, 1)); c.applyMatrix4(m4); list.push(c);
+    }
+    g.add(new THREE.Mesh(strandsGeo(list), T.bristle));
+    // Querband am Besenkopf (Draht)
+    add(new THREE.BoxGeometry(0.424, 0.006, 0.092), T.steel, 0, 0.045, 0);
   } else {
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), M.frame); head.position.y = 0.08; g.add(head);
-    const strands = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0xe5e7e9, roughness: 1 }));
-    strands.position.y = 0.04; g.add(strands);
+    // Wischmopp (Fransenmopp): Alu-Stiel mit blauem Softgriff, Metallgelenk mit Klemmplatte, dichte Baumwollfransen mit Band
+    add(new THREE.CylinderGeometry(0.0185, 0.0185, 0.32, 14), T.plasticBlue, 0, 1.18, 0);                   // Softgriff
+    add(new THREE.CylinderGeometry(0.0155, 0.0155, 0.04, 14), T.chrome, 0, 1.0, 0);
+    add(new THREE.CylinderGeometry(0.02, 0.014, 0.08, 12), T.chrome, 0, 0.16, 0);                           // Gelenkhülse
+    add(new THREE.SphereGeometry(0.026, 12, 8), T.chrome, 0, 0.115, 0);                                     // Kugelgelenk
+    add(new THREE.BoxGeometry(0.3, 0.016, 0.07), T.plasticBlue, 0, 0.094, 0);                               // Klemmplatte oben
+    add(new THREE.BoxGeometry(0.3, 0.008, 0.06), T.steel, 0, 0.078, 0);                                     // Klemmleiste unten
+    add(new THREE.BoxGeometry(0.31, 0.03, 0.075), T.plasticBlue, 0, 0.055, 0);                              // Haltetasche (Kopfband)
+    const list = [], list2 = [], m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
+    for (let i = 0; i < 80; i++) {
+      const x = -0.14 + (i % 20) * 0.0148, z = -0.025 + Math.floor(i / 20) * 0.017, len = 0.13 + (i % 5) * 0.012;
+      const c = new THREE.CapsuleGeometry(0.0075, len, 2, 5).translate(0, -len / 2, 0);
+      e.set(z * 5 + (((i * 13) % 7) - 3) * 0.06, 0, -x * 2.6 + (((i * 7) % 5) - 2) * 0.05); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, 0.045, z), q, new THREE.Vector3(1, 1, 1)); c.applyMatrix4(m4);
+      (i % 4 ? list : list2).push(c);
+    }
+    g.add(new THREE.Mesh(strandsGeo(list), T.cotton)); g.add(new THREE.Mesh(strandsGeo(list2), T.cottonGrey));
   }
   return g;
 }
+
 const toolHitMat = new THREE.MeshBasicMaterial({ visible: false });
 const cartTools = {}; // Werkzeug-Modelle an ihrem Platz (werden von den Stationen gesetzt)
 const labelSignMat = new THREE.MeshBasicMaterial({ map: canvasTex(168, 64, (g, w, h) => {
@@ -4342,6 +4508,21 @@ function buildStationUnit(unit, kind, o, preview) {
       const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12).rotateZ(Math.PI / 2), M.dark); wh.position.set(dx, 0.05, dz); grp.add(wh);
     }
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.15), cartSignMat); s.position.set(0, 0.62, 0.252); grp.add(s);
+    { // Details: Eimerhenkel & Auspresser, Sprühflaschen, Lappen, Müllsackhalter, Gelbes „Vorsicht nass“-Schild, Bodenrand
+      const T = toolMats(), ad = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
+      ad(new THREE.TorusGeometry(0.16, 0.006, 6, 20, Math.PI), T.steel, -0.15, 0.55, 0, 0, 0, 0);                                    // Eimerhenkel
+      ad(new THREE.BoxGeometry(0.2, 0.05, 0.1), T.plasticRed, -0.15, 0.58, 0.19);                                                    // Mopp-Auspresser (Presse) am Eimer
+      ad(new THREE.BoxGeometry(0.02, 0.16, 0.02), T.steel, -0.2, 0.68, 0.21, 0, 0, 0.3);
+      for (const [x, c] of [[0.25, 0x27ae60], [0.33, 0x2980b9]]) {                                                                   // Sprühflaschen auf dem unteren Boden
+        ad(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 14), new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 }), x, 0.35, 0.1);
+        ad(new THREE.BoxGeometry(0.04, 0.05, 0.06), T.rubber, x, 0.48, 0.1); ad(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8).rotateZ(Math.PI / 2), T.rubber, x + 0.03, 0.5, 0.1);
+      }
+      for (const [x, c] of [[0.1, 0xf1c40f], [0.2, 0xe74c3c], [0.3, 0x3498db]]) ad(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }), x - 0.05, 0.84, -0.12);   // Putzlappen-Rollen oben
+      ad(new THREE.TorusGeometry(0.12, 0.006, 6, 20).rotateX(Math.PI / 2), T.steel, 0.52, 0.7, -0.1); ad(new THREE.BoxGeometry(0.02, 0.5, 0.02), T.steel, 0.5, 0.58, -0.1);   // Müllsackhalter
+      ad(new THREE.CylinderGeometry(0.12, 0.1, 0.34, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.6, side: THREE.DoubleSide }), 0.52, 0.5, -0.1);
+      const sg = ad(new THREE.PlaneGeometry(0.2, 0.28), new THREE.MeshBasicMaterial({ map: canvasTex(100, 140, (c, w, h) => { c.fillStyle = '#f7d117'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = 'bold 18px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.fillText('ACHTUNG', w / 2, 30); c.font = '12px "Segoe UI", sans-serif'; c.fillText('Nasser Boden', w / 2, 52); c.font = '46px sans-serif'; c.fillText('⚠', w / 2, 110); }) }), -0.2, 0.46, 0.262);
+      ad(new THREE.BoxGeometry(0.9, 0.035, 0.52), T.rubber, 0, 0.012, 0);                                                            // Bodenrand
+    }
     for (const [tool, dx] of [['broom', 0.22], ['mop', -0.22]]) {
       const m = makeToolModel(tool); m.position.set(dx, 0, -0.32); m.rotation.x = -0.12;
       addTool(tool, m, [0.34, 1.4, 0.4], [dx, 0.75, -0.2]);
@@ -4350,6 +4531,15 @@ function buildStationUnit(unit, kind, o, preview) {
     box(0.45, 0.95, 0.4, 0, 0.475, 0, M.frame, o);
     box(0.5, 0.04, 0.45, 0, 0.97, 0, labelerOrange, o);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.16), labelSignMat); s.position.set(0, 0.75, 0.205); grp.add(s);
+    { // Details: Ablage-Halterung fürs Gerät, Etikettenrollen auf Spindeln, Papier-Etikettenblöcke, Schublade, Preisliste
+      const T = toolMats(), ad = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
+      ad(new THREE.BoxGeometry(0.14, 0.03, 0.2), T.rubber, 0, 1.0, 0);                                                              // Gummi-Auflage
+      ad(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 8).rotateZ(Math.PI / 2), T.steel, 0, 1.08, -0.17);                              // Spindel hinten
+      for (const [x, c] of [[-0.15, 0xe74c3c], [-0.05, 0xf1c40f], [0.05, 0xffffff], [0.15, 0x2ecc71]]) ad(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 18).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), x, 1.08, -0.17);
+      for (let i = 0; i < 3; i++) ad(new THREE.BoxGeometry(0.16, 0.012, 0.12), T.paper, 0.17, 1.0 + 0.014 + i * 0.013, 0.05 + i * 0.004);   // Etikettenblöcke
+      ad(new THREE.BoxGeometry(0.3, 0.14, 0.012), M.dark, 0, 0.32, 0.206); ad(new THREE.BoxGeometry(0.08, 0.02, 0.016), T.chrome, 0, 0.32, 0.212);   // Schublade mit Griff
+      ad(new THREE.PlaneGeometry(0.16, 0.22), new THREE.MeshBasicMaterial({ map: canvasTex(100, 140, (c, w, h) => { c.fillStyle = '#fdfdf8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e67e22'; c.fillRect(0, 0, w, 20); c.fillStyle = '#222'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('PREISLISTE', w / 2, 15); c.textAlign = 'left'; c.font = '11px monospace'; for (let i = 0; i < 8; i++) c.fillText(['Brot  1,19','Milch 0,99','Apfel 0,45','Käse  2,49','Reis  1,79','Öl    3,49','Tee   1,59','Cola  1,29'][i], 8, 38 + i * 14); }) }), 0.0, 0.62, 0.206);
+    }
     const m = makeToolModel('labeler'); m.position.set(0, 0.99, 0); m.rotation.y = -Math.PI * 0.2;
     addTool('labeler', m, [0.5, 0.5, 0.45], [0, 1.1, 0]);
   } else if (kind === 'toolstation') {
@@ -4358,6 +4548,20 @@ function buildStationUnit(unit, kind, o, preview) {
     box(0.6, 1.1, 0.04, 0, 1.35, -0.22, pegboardMat, o);   // Lochwand
     for (const [dx, dy] of [[-0.15, 1.55], [0.12, 1.6], [0.0, 1.2]]) box(0.04, 0.22, 0.02, dx, dy, -0.19, M.dark, o);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.15), techSignMat); s.position.set(0, 0.55, 0.215); grp.add(s);
+    { // Details: an der Lochwand hängen Hammer, Schraubendreher, Zange, Maulschlüssel, Maßband; Werkbank-Schraubstock; Sicherungs-Schild
+      const T = toolMats(), ad = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
+      const zz = -0.17;
+      ad(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), T.wood, -0.2, 1.5, zz); ad(new THREE.BoxGeometry(0.1, 0.04, 0.035), T.steel, -0.2, 1.65, zz);                      // Hammer
+      ad(new THREE.CapsuleGeometry(0.018, 0.08, 4, 8), T.plasticRed, -0.07, 1.62, zz); ad(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 6), T.steel, -0.07, 1.46, zz);             // Schraubendreher
+      for (const s of [-1, 1]) { ad(new THREE.BoxGeometry(0.015, 0.2, 0.012), T.plasticBlue, 0.07 + s * 0.018, 1.58, zz, 0, 0, -s * 0.18); }                                      // Zange: zwei Griffe
+      ad(new THREE.BoxGeometry(0.05, 0.05, 0.015), T.steel, 0.07, 1.46, zz);
+      ad(new THREE.BoxGeometry(0.02, 0.3, 0.01), T.steel, 0.2, 1.5, zz); ad(new THREE.TorusGeometry(0.03, 0.01, 6, 12), T.steel, 0.2, 1.67, zz);                                       // Maulschlüssel
+      ad(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.4 }), 0.0, 1.22, zz);                 // Maßband
+      for (const x of [-0.2, -0.07, 0.07, 0.2]) ad(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 6).rotateX(Math.PI / 2), T.chrome, x, 1.76, -0.185);                             // Haken
+      ad(new THREE.BoxGeometry(0.12, 0.06, 0.1), T.steel, 0.17, 0.83, 0.05); ad(new THREE.BoxGeometry(0.1, 0.04, 0.02), T.rubber, 0.17, 0.86, 0.1);                               // Schraubstock
+      ad(new THREE.BoxGeometry(0.11, 0.015, 0.16), M.dark, -0.12, 0.79, 0.05);                                                                                                    // Ablagematte
+      ad(new THREE.PlaneGeometry(0.14, 0.1), new THREE.MeshBasicMaterial({ map: canvasTex(112, 80, (c, w, h) => { c.fillStyle = '#f7d117'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚡', w / 2, h / 2); }) }), 0.0, 0.3, 0.212);   // Sicherungs-Schild
+    }
     const m = makeToolModel('toolbox'); m.position.set(0, 0.79, 0.02); m.rotation.y = 0.15 + Math.PI;
     addTool('toolbox', m, [0.55, 0.45, 0.45], [0, 0.95, 0]);
   } else if (kind === 'trashbin') {
@@ -4542,23 +4746,33 @@ function playerClean(l) {
   toolSwing = 1;
   if (cleanLitter(l)) toast(def.tool === 'mop' ? '🧽 Sauber gewischt!' : '🧹 Weggefegt!');
 }
+// Grundlage (Ruhelage) der Handwerkzeuge an der Kamera: Position & Drehung
+const TOOL_BASE = { broom: [0.05, -0.78, -1.5, 0, 0, 0], mop: [0.05, -0.78, -1.5, 0, 0, 0], labeler: [0.26, -0.24, -0.55, 0.12, 0.12, 0], toolbox: [0.3, -0.42, -0.65, 0.25, -0.35, 0] };
+let toolMove = 0, toolLastBob = 0, toolSway = 0;
 function animateTool(dt) {
   if (!state.tool) return;
-  const t = handTools[state.tool];
-  if (toolSwing > 0) toolSwing = Math.max(0, toolSwing - dt * 3.5);
-  const s = Math.sin((1 - toolSwing) * Math.PI) * (toolSwing > 0 ? 1 : 0);
-  if (state.tool === 'toolbox') {   // Hämmern beim Reparieren
-    t.rotation.x = 0.25 + s * 0.5;
-    t.position.y = -0.42 + s * 0.08;
+  const k = state.tool, t = handTools[k], B = TOOL_BASE[k], now = performance.now() / 1000, big = k === 'broom' || k === 'mop';
+  if (toolSwing > 0) toolSwing = Math.max(0, toolSwing - dt * (big ? 2.1 : 3.5));
+  const u = 1 - toolSwing, act = toolSwing > 0 ? 1 : 0, s = Math.sin(u * Math.PI) * act;               // s: 0→1→0 über die Aktion
+  // Gehen überträgt sich aufs Werkzeug (Wippen, seitliches Pendeln, leichtes Nachschwingen); im Stand atmet es leicht
+  const moveNow = Math.abs(player.bob - toolLastBob) / Math.max(dt, 0.001) > 0.8 ? 1 : 0; toolLastBob = player.bob;
+  toolMove += (moveNow - toolMove) * Math.min(1, dt * 7);
+  const bobY = Math.sin(player.bob * 2) * 0.014 * toolMove + Math.sin(now * 1.5) * 0.003, swayX = Math.cos(player.bob) * 0.012 * toolMove, swayR = Math.sin(player.bob) * 0.02 * toolMove;
+  toolSway += (swayX - toolSway) * Math.min(1, dt * 10);
+  t.position.set(B[0] + toolSway, B[1] + bobY, B[2]); t.rotation.set(B[3] + Math.sin(now * 1.5) * 0.004, B[4], B[5] + swayR);
+  if (k === 'toolbox') {            // Hämmern beim Reparieren: ausholen, zuschlagen, zurückfedern
+    const e = Math.sin(Math.min(1, u * 1.15) * Math.PI) * act; t.rotation.x = B[3] - 0.35 * Math.sin(Math.min(1, u * 2) * Math.PI * 0.5) * act + e * 0.8; t.position.y += e * 0.07; t.position.z += -e * 0.05;
     return;
   }
-  if (state.tool === 'labeler') {   // kurzer "Klack" beim Auszeichnen
-    t.rotation.x = 0.12 + s * 0.35;
-    t.position.z = -0.55 - s * 0.08;
+  if (k === 'labeler') {            // Auszeichnen: kurz anlegen, „Klack“ (Rückstoß), zurück
+    const press = Math.sin(Math.min(1, u * 1.6) * Math.PI) * act, kick = Math.max(0, Math.sin((u - 0.3) * Math.PI * 3)) * act * (u > 0.3 && u < 0.63 ? 1 : 0);
+    t.position.z += -press * 0.1 + kick * 0.02; t.rotation.x = B[3] + press * 0.3 - kick * 0.08; t.position.y += -press * 0.03;
     return;
   }
-  t.rotation.y = s * 0.6;          // Fege- bzw. Wischbewegung
-  t.position.x = -s * 0.45;
+  // Besen/Mopp: weiche Hin-und-her-Bewegung (Fegen bzw. Wischen in einer Acht) mit Gewichtsverlagerung
+  const sweep = Math.sin(u * Math.PI * 2) * act, dip = (1 - Math.cos(u * Math.PI * 2)) * 0.5 * act;
+  t.position.x += sweep * 0.38; t.position.z += -dip * 0.12 + (k === 'mop' ? Math.cos(u * Math.PI * 2) * 0.06 * act : 0); t.position.y += -dip * 0.025;
+  t.rotation.y = B[4] + sweep * 0.5; t.rotation.z = B[5] + swayR - sweep * 0.1; t.rotation.x = B[3] + dip * 0.12;
 }
 
 // =====================================================================
@@ -4676,6 +4890,42 @@ const thermostatMat = new THREE.MeshBasicMaterial({ map: canvasTex(120, 120, (g,
   g.fillStyle = '#58d68d'; g.font = 'bold 22px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('THERMO', w / 2, 50);
   for (const [x, t] of [[38, '−'], [82, '+']]) { g.fillStyle = '#5d6d7e'; g.beginPath(); g.arc(x, 90, 14, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText(t, x, 97); }
 }) });
+// Aufgabentafel im Büro (Kreidetafel): hier weist du Auffüllern Zusatzaufgaben zu (z. B. Preise auszeichnen)
+const taskBoardCanvas = document.createElement('canvas'); taskBoardCanvas.width = 640; taskBoardCanvas.height = 400;
+const taskBoardTex = new THREE.CanvasTexture(taskBoardCanvas); taskBoardTex.colorSpace = THREE.SRGBColorSpace; taskBoardTex.anisotropy = 4;
+const taskBoardMat = new THREE.MeshStandardMaterial({ map: taskBoardTex, roughness: 0.9 });
+const TASK_ROLES = new Set(['stocker', 'apprentice']);                       // wer Aufgaben von der Tafel bekommen kann
+function drawTaskBoard() {
+  const g = taskBoardCanvas.getContext('2d'), w = 640, h = 400;
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#24392f'); gr.addColorStop(1, '#1b2c24'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`; g.fillRect(Math.random() * w, Math.random() * h, 40 + Math.random() * 90, 2); }   // Kreidestaub
+  g.fillStyle = '#f2f0e6'; g.font = 'bold 44px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('AUFGABEN', w / 2, 62);
+  g.fillRect(70, 76, w - 140, 3);
+  g.textAlign = 'left'; g.font = '30px "Segoe UI", sans-serif';
+  let list = []; try { list = workers.filter(x => TASK_ROLES.has(x.role) && x.labelTask); } catch { /* beim ersten Zeichnen beim Laden gibt es `workers` noch nicht */ }
+  if (!list.length) { g.fillStyle = 'rgba(242,240,230,0.55)'; g.font = 'italic 28px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('noch nichts zugewiesen', w / 2, 170); g.fillText('(E drücken zum Verteilen)', w / 2, 214); }
+  list.slice(0, 6).forEach((x, i) => { g.fillStyle = '#ffe9a0'; g.fillText(`🏷 ${x.name}`, 60, 126 + i * 46); g.fillStyle = '#f2f0e6'; g.fillText('Preise auszeichnen', 280, 126 + i * 46); });
+  taskBoardTex.needsUpdate = true;
+}
+const taskBoardHits = [];
+function openTasks() { state.tasksOpen = true; document.exitPointerLock?.(); renderTasks(); $('tasks').classList.remove('hidden'); }
+function closeTasks() { state.tasksOpen = false; $('tasks').classList.add('hidden'); lock(); }
+function renderTasks() {
+  const team = workers.filter(x => TASK_ROLES.has(x.role));
+  $('tasksBody').innerHTML = team.length ? `<table><tr><th>Mitarbeiter</th><th>Aufgabe</th><th></th></tr>${team.map(x => `<tr><td><span class="sw" style="background:${hex(STAFF[x.role].shirt)}"></span><b>${x.name}</b> <span class="muted">${STAFF[x.role].name} · ${traitOf(x).label}</span></td>
+      <td>🏷 Preise auszeichnen<br><span class="muted" style="font-size:12px">Zeichnet geänderte Preise an den Regalen aus und beim Einräumen neue Ware.</span></td>
+      <td><button class="${x.labelTask ? 'green' : 'gray'}" data-tasklabel="${workers.indexOf(x)}">${x.labelTask ? '✔ zugewiesen' : 'zuweisen'}</button></td></tr>`).join('')}</table>`
+    : '<p class="muted">Du hast noch keinen Auffüller oder Azubi. Stelle einen am Computer ein (Reiter „Personal“), dann kannst du ihm hier Aufgaben geben.</p>';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !state.tasksOpen) return;
+  if (t.id === 'tasksClose') { closeTasks(); return; }
+  if (t.dataset.tasklabel !== undefined) {
+    const x = workers[+t.dataset.tasklabel]; if (!x) return;
+    x.labelTask = !x.labelTask; if (x.labelTask) x.say('Ich zeichne die Preise aus 🏷'); x.think = 0;
+    blip(x.labelTask ? 900 : 500, 0.05, 'square', 0.03); drawTaskBoard(); renderTasks();
+  }
+});
 function buildOffices() {
   for (const m of officeInter) removeFrom(interactables, m);
   officeInter.length = 0;
@@ -4727,6 +4977,15 @@ function buildOffices() {
   plan.userData = { type: 'floorplan' }; interactables.push(plan); officeInter.push(plan);
   const cert = officeStruct.add(new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.56), OM.certificate));
   cert.rotation.y = Math.PI / 2; cert.position.set(-17.98, 1.75, -2.4);
+  { // Aufgabentafel: Holzrahmen, Kreidetafel mit Text, Ablage mit Kreide
+    const frameM = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.6 });
+    b(0.06, 1.34, 2.04, -17.93, 1.65, 0.7, frameM);
+    const bd = officeStruct.add(new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2), taskBoardMat)); bd.rotation.y = Math.PI / 2; bd.position.set(-17.895, 1.65, 0.7);
+    b(0.12, 0.04, 1.9, -17.88, 1.0, 0.7, frameM); b(0.03, 0.02, 0.12, -17.84, 1.03, 0.2, new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.9 }));
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 2.1), toolHitMat); hit.position.set(-17.82, 1.65, 0.7); officeStruct.add(hit);
+    hit.userData = { type: 'taskboard' }; interactables.push(hit); officeInter.push(hit);
+    drawTaskBoard();
+  }
   { const pot2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.38, 14), MS.pot); pot2.position.set(-12.7, 0.19, -1.2);
     const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), MS.leaf); leaves.position.set(-12.7, 0.7, -1.2);
     officeStruct.add(pot2); officeStruct.add(leaves); }
@@ -5399,7 +5658,9 @@ function takeFromWorld(b) {
 }
 
 function placeBoxOnFloor(b, x, z) {
-  const below = boxesNear(x, z).reduce((a, o) => a + boxH(o), 0); // Stapelhöhe (leere Kartons sind flach)
+  // Liegt der Karton auf einem Palettenplatz der Lieferzone, steht er auf der Palette (Oberkante 0,16 m) statt darin
+  const pal = deliverySpots().some(s => Math.abs(s.x - x) < 0.5 && Math.abs(s.z - z) < 0.4) ? 0.16 : 0;
+  const below = pal + boxesNear(x, z).reduce((a, o) => a + boxH(o), 0); // Stapelhöhe (leere Kartons sind flach)
   b.mesh.position.set(x, below + boxH(b) / 2, z);
   b.mesh.rotation.set(0, rand(-0.12, 0.12), 0);
   setBoxScale(b, 1);
@@ -5615,13 +5876,13 @@ const GREY_HAIRS = [0xbdc3c7, 0xe5e7e9, 0x95a5a6];
 const SHOES = [0x1b1b1b, 0x5d4037, 0xf2f3f4, 0x283747];
 const glassFrameMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, metalness: 0.5, roughness: 0.35 });
 const glassLensMat = new THREE.MeshStandardMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false });
-const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ec, roughness: 0.25 });
+const eyeWhiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf1ede6, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.04 });   // feuchter Augapfel mit Hornhaut-Glanz
 const mouthMat = new THREE.MeshStandardMaterial({ color: 0x8a3b3b, roughness: 0.6 });
 const IRIS_MATS = [0x4a3320, 0x2f5d8a, 0x4a7c59, 0x6b4a2b, 0x7a8b99].map(c => new THREE.MeshBasicMaterial({ color: c }));
 /** Gemaltes Gesicht (Augen mit Lidern & Wimpern, Nase, Lippen, Wangenröte) für die Kopfkugel. Position per Kugel-Mathematik (u = 0,25 ist die Vorderseite). */
 const faceCache = new Map();
-function faceMatFor(skin, iris) {
-  const key = skin + '|' + iris; let m = faceCache.get(key); if (m) return m;
+function faceMatFor(skin, iris, v = { eyeW: 1, eyeH: 1, age: 0 }) {
+  const key = skin + '|' + iris + '|' + v.eyeW + '|' + v.eyeH + '|' + v.age; let m = faceCache.get(key); if (m) return m;
   const W = 768, H = 384, RX = 0.106, RY = 0.132;
   const P = (dx, h) => { const s = Math.sqrt(Math.max(0.001, 1 - (h / RY) ** 2)); const az = Math.asin(clamp(dx / (RX * s), -1, 1)); return [W * 0.25 + az / (2 * Math.PI) * W, Math.acos(clamp(h / RY, -1, 1)) / Math.PI * H]; };
   const base = new THREE.Color(skin), sh = c => '#' + base.clone().multiplyScalar(c).getHexString();
@@ -5632,6 +5893,7 @@ function faceMatFor(skin, iris) {
     for (const s of [-1, 1]) {
       const [cx, cy] = P(s * 0.062, -0.026); const b = g.createRadialGradient(cx, cy, 0, cx, cy, 38); b.addColorStop(0, 'rgba(225,100,95,0.22)'); b.addColorStop(1, 'rgba(225,100,95,0)'); g.fillStyle = b; g.fillRect(cx - 40, cy - 40, 80, 80);  // Wangenröte
       const [ex, ey] = P(s * 0.04, 0.02);
+      g.save(); g.translate(ex, ey); g.scale(v.eyeW, v.eyeH); g.translate(-ex, -ey);                                                           // individuelle Augenform
       g.fillStyle = 'rgba(0,0,0,0.09)'; g.beginPath(); g.ellipse(ex, ey - 2, 23, 13, 0, 0, 7); g.fill();                                       // Lidschatten
       g.fillStyle = '#f5f1ea'; g.beginPath(); g.ellipse(ex, ey, 17, 8.5, 0, 0, 7); g.fill();                                                  // Lederhaut
       const ir = g.createRadialGradient(ex, ey, 1, ex, ey, 8.3); ir.addColorStop(0, '#' + new THREE.Color(iris).multiplyScalar(0.55).getHexString()); ir.addColorStop(0.7, '#' + new THREE.Color(iris).getHexString()); ir.addColorStop(1, '#' + new THREE.Color(iris).multiplyScalar(0.4).getHexString());
@@ -5640,9 +5902,19 @@ function faceMatFor(skin, iris) {
       g.fillStyle = 'rgba(40,20,10,0.35)'; g.fillRect(ex - 18, ey - 9, 36, 5); g.restore();                                                      // Schatten des Oberlids
       g.strokeStyle = 'rgba(25,12,6,0.85)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(ex, ey, 17, 8.5, 0, Math.PI * 1.04, Math.PI * 1.96); g.stroke();   // Oberlid/Wimpern
       g.strokeStyle = 'rgba(60,30,20,0.45)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(ex, ey + 1, 16, 8, 0, 0.1, Math.PI - 0.1); g.stroke();
-      g.strokeStyle = sh(0.78); g.lineWidth = 1.5; g.beginPath(); g.ellipse(ex, ey - 4, 19, 11, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();      // Lidfalte
+      g.strokeStyle = sh(0.78); g.lineWidth = 1.5; g.beginPath(); g.ellipse(ex, ey - 4, 19, 11, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.restore();      // Lidfalte
       const [nx, ny] = P(s * 0.0075, -0.012); g.fillStyle = 'rgba(40,18,10,0.5)'; g.beginPath(); g.ellipse(nx, ny, 3.4, 2.4, 0, 0, 7); g.fill();     // Nasenloch
       const [sx, sy] = P(s * 0.015, -0.006); g.fillStyle = 'rgba(0,0,0,0.08)'; g.beginPath(); g.ellipse(sx, sy, 6, 8, 0, 0, 7); g.fill();            // Nasenflügel
+    }
+    if (v.age > 0) {                                                                         // Altersfalten: Stirn, Krähenfüße, Tränensäcke, Nasolabialfalten
+      const a = v.age; g.strokeStyle = `rgba(70,40,30,${0.2 * a})`; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const [fx0, fy0] = P(-0.045, 0.062 + i * 0.011), [fx1] = P(0.045, 0.062 + i * 0.011); g.lineWidth = 1.4; g.beginPath(); g.moveTo(fx0, fy0); g.quadraticCurveTo((fx0 + fx1) / 2, fy0 - 4, fx1, fy0); g.stroke(); }
+      for (const s of [-1, 1]) {
+        const [cx, cy] = P(s * 0.062, 0.018);
+        for (let i = -1; i <= 1; i++) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, cy + i * 3); g.lineTo(cx + s * 10, cy + i * 6 - 2); g.stroke(); }
+        const [bx, by] = P(s * 0.04, 0.0); g.strokeStyle = `rgba(70,40,30,${0.16 * a})`; g.lineWidth = 2; g.beginPath(); g.ellipse(bx, by + 13, 15, 5, 0, 0.15, Math.PI - 0.15); g.stroke();
+        const [nx0, ny0] = P(s * 0.024, -0.018), [nx1, ny1] = P(s * 0.036, -0.044); g.strokeStyle = `rgba(70,40,30,${0.22 * a})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(nx0, ny0); g.quadraticCurveTo(nx1 + s * 2, (ny0 + ny1) / 2, nx1, ny1); g.stroke();
+      }
     }
     const [mx, my] = P(0, -0.035), [lx, ly] = P(-0.021, -0.034), [rx, ry] = P(0.021, -0.034);
     const lip = '#' + base.clone().lerp(new THREE.Color(0xa23c3c), 0.5).getHexString(), lipD = '#' + base.clone().lerp(new THREE.Color(0x7a2a2a), 0.6).getHexString();
@@ -5702,15 +5974,33 @@ function fabricMat(color, kind) {
   m = new THREE.MeshStandardMaterial({ map: tex, roughness: kind === 'denim' ? 0.85 : 0.9, bumpMap: weaveBump, bumpScale: kind === 'knit' ? 2.2 : kind === 'denim' ? 1.6 : 1.8 });
   fabricCache.set(key, m); return m;
 }
+/** Gliedmaße als Drehkörper (Oberkante bei y = 0, nach unten länger): runde Enden, sich verjüngend, mit Muskel-Wölbung an bulgeAt. */
+function limbGeo(len, rTop, rBot, bulgeAt = 0.3, bulge = 0.006, zScale = 1) {
+  const pts = [];
+  for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, Math.sin(a) * rTop), Math.cos(a) * rTop * 0.55)); }
+  for (let i = 1; i <= 9; i++) { const t = i / 9; pts.push(new THREE.Vector2(rTop + (rBot - rTop) * t + bulge * Math.exp(-(((t - bulgeAt) / 0.28) ** 2)), -len * t)); }
+  for (let i = 1; i <= 5; i++) { const a = i / 5 * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a) * rBot), -len - Math.sin(a) * rBot * 0.55)); }
+  const g = new THREE.LatheGeometry(pts, 14); g.scale(1, 1, zScale); g.computeVertexNormals(); return g;
+}
 const G = {
-  // Realistische Figuren: Kapseln für Körper
+  // Gegliederte Gliedmaßen: Oberschenkel + Knie + Wade, Oberarm + Ellbogen + Unterarm (alles Drehkörper mit Verjüngung und Muskelwölbung)
+  thigh: limbGeo(0.4, 0.086, 0.06, 0.25, 0.008, 1.08), calf: limbGeo(0.4, 0.058, 0.04, 0.22, 0.014, 1.05),
+  upperArm: limbGeo(0.29, 0.052, 0.043, 0.35, 0.005), foreArm: limbGeo(0.27, 0.043, 0.032, 0.3, 0.006),
+  sleeveU: limbGeo(0.3, 0.06, 0.052, 0.35, 0.004), sleeveF: limbGeo(0.28, 0.052, 0.042, 0.3, 0.004),
+  joint: new THREE.SphereGeometry(1, 12, 9), pelvis: new THREE.SphereGeometry(1, 16, 12),
   leg: new THREE.CapsuleGeometry(0.07, 0.66, 4, 10).scale(1, 1, 1.15).translate(0, -0.41, 0),
   // Realistische Proportionen (ca. 1,78 m): normal großer Kopf, Hals, schmale Arme und Beine
-  shoe: new THREE.SphereGeometry(0.075, 12, 8).scale(0.95, 0.62, 1.8),
+  shoe: deformGeo(new THREE.SphereGeometry(0.075, 18, 12).scale(0.95, 0.66, 1.85), v => {        // Schuhform: flache Spitze, höhere Ferse, leicht eingezogene Mitte
+    if (v.z > 0.05) { const t = clamp((v.z - 0.05) / 0.09, 0, 1); v.y *= 1 - 0.38 * t; v.x *= 1 - 0.2 * t * t; }
+    if (v.z < -0.06) v.y *= 1 + 0.14 * clamp((-v.z - 0.06) / 0.07, 0, 1);
+    if (v.y > 0.01 && Math.abs(v.z) < 0.035) v.y -= 0.004;
+  }),
   torso: new THREE.CapsuleGeometry(0.135, 0.36, 6, 14).scale(1.38, 1, 0.82),
   arm: new THREE.CapsuleGeometry(0.047, 0.5, 4, 8).translate(0, -0.32, 0),
   hand: new THREE.SphereGeometry(0.052, 12, 10).scale(0.9, 1.15, 0.7),
-  head: new THREE.SphereGeometry(0.118, 24, 18).scale(0.9, 1.12, 1.0),
+  head: deformGeo(new THREE.SphereGeometry(0.118, 32, 24).scale(0.9, 1.12, 1.0), v => {            // Kopfform: Unterkiefer verjüngt sich, Kinn tritt leicht vor
+    const t = clamp(-v.y / 0.13, 0, 1), k = 1 - 0.13 * t * t; v.x *= k; v.z = v.z * (1 - 0.06 * t * t) + t * t * 0.01;
+  }),
   neck: new THREE.CylinderGeometry(0.045, 0.052, 0.1, 12),
   nose: new THREE.SphereGeometry(0.02, 8, 6).scale(0.8, 1.3, 1.3),
   chin: new THREE.SphereGeometry(0.001, 4, 3),
@@ -5726,7 +6016,7 @@ const G = {
   collar: new THREE.TorusGeometry(0.058, 0.014, 8, 16),
   lip: new THREE.SphereGeometry(0.016, 10, 6).scale(1.7, 0.36, 0.7),
   nostril: new THREE.SphereGeometry(0.0045, 6, 5),
-  lid: new THREE.SphereGeometry(0.0148, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5),
+  lid: new THREE.SphereGeometry(0.0148, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.27),         // Oberlid: bedeckt nur den oberen Rand des Augapfels (halb geöffnet)
   sole: new THREE.SphereGeometry(0.078, 12, 6).scale(1, 0.2, 1.9),
   jacket: new THREE.CapsuleGeometry(0.147, 0.4, 6, 14).scale(1.4, 1, 0.9),
   sleeveShort: new THREE.CapsuleGeometry(0.058, 0.08, 4, 8).translate(0, -0.06, 0),
@@ -5771,36 +6061,71 @@ function makePerson(opts = {}) {
   const dressUp = opts.cap === undefined && !opts.hood;
   const outfit = !dressUp ? 'std' : opts.grey ? pick(['std', 'std', 'tee', 'suit']) : opts.kid ? pick(['std', 'tee', 'shorts', 'dress']) : pick(['std', 'std', 'std', 'tee', 'tee', 'dress', 'shorts', 'suit', 'sport']);
   const build = opts.kid ? 1 : pick([0.9, 1, 1, 1.1, 1.22]);
-  const legL = new THREE.Mesh(G.leg, pants); legL.position.set(-0.1, 0.8, 0);
-  const legR = new THREE.Mesh(G.leg, pants); legR.position.set(0.1, 0.8, 0);
-  for (const leg of [legL, legR]) { const s = new THREE.Mesh(G.shoe, shoeMat); s.position.set(0, -0.78, 0.04); leg.add(s); }
+  // Gegliederte Beine: Oberschenkel → Knie → Wade → Schuh (leg.calf dreht sich im Knie)
+  const mkLeg = x => {
+    const leg = new THREE.Mesh(G.thigh, pants); leg.position.set(x, 0.8, 0);
+    const knee = new THREE.Mesh(G.joint, pants); knee.scale.set(0.05, 0.052, 0.054); knee.position.set(0, -0.4, 0.004); leg.add(knee);
+    const calf = new THREE.Mesh(G.calf, pants); calf.position.y = -0.4; leg.add(calf);
+    const s = new THREE.Mesh(G.shoe, shoeMat); s.position.set(0, -0.378, 0.04); calf.add(s);
+    const hem = new THREE.Mesh(G.hemT ??= new THREE.TorusGeometry(0.0425, 0.0065, 6, 16).rotateX(Math.PI / 2), pants); hem.position.y = -0.355; hem.scale.z = 1.05; calf.add(hem);   // Hosensaum
+    const seamM = G.seamMat ??= new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.2, roughness: 1, depthWrite: false }), sd = Math.sign(x);   // Außennaht der Hose
+    const s1 = new THREE.Mesh(G.seamT ??= new THREE.BoxGeometry(0.0035, 0.37, 0.012), seamM); s1.position.set(sd * 0.0885, -0.2, 0); leg.add(s1);
+    const s2 = new THREE.Mesh(G.seamC ??= new THREE.BoxGeometry(0.0035, 0.35, 0.01), seamM); s2.position.set(sd * 0.0575, -0.19, 0); calf.add(s2);
+    leg.calf = calf; leg.kneeMesh = knee; leg.hem = hem; leg.seams = [s1, s2]; return leg;
+  };
+  const legL = mkLeg(-0.1), legR = mkLeg(0.1);
+  const setLegMat = (leg, mat) => { leg.material = mat; leg.calf.material = mat; leg.kneeMesh.material = mat; leg.hem.material = mat; leg.hem.visible = mat !== skinMat; for (const s of leg.seams) s.visible = mat !== skinMat; };
   const torso = new THREE.Mesh(G.torso, shirt); torso.position.y = 1.11;
   torso.scale.x = rand(0.88, 1.12) * build; torso.scale.z = 0.88 + 0.12 * build;
-  const armL = new THREE.Mesh(G.arm, shirt); armL.position.set(-0.225 * torso.scale.x, 1.38, 0);
-  const armR = new THREE.Mesh(G.arm, shirt); armR.position.set(0.225 * torso.scale.x, 1.38, 0);
-  for (const arm of [armL, armR]) { const h = new THREE.Mesh(arm === armL ? G.handL : G.handR, skinMat); h.position.y = -0.585; arm.add(h); }
+  const pelvis = new THREE.Mesh(G.pelvis, pants); pelvis.scale.set(0.17 * torso.scale.x, 0.1, 0.108); pelvis.position.set(0, 0.8, 0); group.add(pelvis);
+  // Gegliederte Arme: Oberarm (mit Schulterkugel) → Ellbogen → Unterarm → Hand (arm.fore dreht sich im Ellbogen)
+  const mkArm = (x, hand) => {
+    const arm = new THREE.Mesh(G.upperArm, shirt); arm.position.set(x, 1.38, 0);
+    const delt = new THREE.Mesh(G.joint, shirt); delt.scale.set(0.052, 0.056, 0.054); delt.position.y = -0.012; arm.add(delt);
+    const el = new THREE.Mesh(G.joint, shirt); el.scale.setScalar(0.039); el.position.y = -0.29; arm.add(el);
+    const fore = new THREE.Mesh(G.foreArm, shirt); fore.position.y = -0.29; arm.add(fore);
+    const h = new THREE.Mesh(hand, skinMat); h.position.y = -0.3; fore.add(h);
+    const cuff = new THREE.Mesh(G.cuffT ??= new THREE.TorusGeometry(0.0365, 0.0055, 6, 14).rotateX(Math.PI / 2), shirt); cuff.position.y = -0.245; fore.add(cuff);   // Manschette
+    arm.fore = fore; arm.elbowMesh = el; arm.deltMesh = delt; arm.cuff = cuff; return arm;
+  };
+  const armL = mkArm(-0.225 * torso.scale.x, G.handL), armR = mkArm(0.225 * torso.scale.x, G.handR);
+  const setArmMat = (arm, mat, shoulder = true) => { arm.material = mat; arm.fore.material = mat; arm.elbowMesh.material = mat; arm.cuff.material = mat; arm.cuff.visible = mat !== skinMat; if (shoulder) arm.deltMesh.material = mat; };
+  const addSleeves = (arm, mat) => { const u = new THREE.Mesh(G.sleeveU, mat); u.position.y = 0.012; arm.add(u); const f = new THREE.Mesh(G.sleeveF, mat); f.position.y = 0.0; arm.fore.add(f); };
   const irisPick = IRIS_MATS[Math.floor(Math.random() * IRIS_MATS.length)];
-  const head = new THREE.Mesh(G.head, faceMatFor(skinMat.color.getHex(), irisPick.color.getHex())); head.position.y = 1.58;   // Gesicht ist aufgemalt
+  // Individuelles Gesicht: Augengröße/-form, Alter (Falten), Nasengröße, Lippenfülle – jede Figur sieht anders aus
+  const pk3 = a => a[Math.floor(Math.random() * a.length)];
+  const faceV = { eyeW: pk3([0.9, 1, 1, 1.1]), eyeH: pk3([0.85, 1, 1, 1.12]), age: opts.kid ? 0 : opts.grey ? 1 : pk3([0, 0, 0, 0.4]) };
+  const noseS = pk3([0.88, 1, 1, 1.14]), lipFull = pk3([0.85, 1, 1.2]);
+  const head = new THREE.Mesh(G.head, faceMatFor(skinMat.color.getHex(), irisPick.color.getHex(), faceV)); head.position.y = 1.58;   // Gesicht ist aufgemalt
   const neck = new THREE.Mesh(G.neck, skinMat); neck.position.y = 1.46;
-  const nose = new THREE.Mesh(G.nose, skinMat); nose.position.set(0, 1.575, 0.114);
+  // Nase als echte Form: Rücken (Kapsel), Spitze, zwei Nasenflügel; dazu Brauenwulst und Wangenknochen aus Haut-Ellipsoiden
+  const nose = new THREE.Group(); nose.scale.set(noseS, noseS, noseS); nose.position.set(0, 1.5665 * (1 - noseS), 0.1245 * (1 - noseS));   // skaliert um die Nasenspitze
+  { const nb = new THREE.Mesh(G.noseB ??= new THREE.CapsuleGeometry(0.0062, 0.034, 4, 8), skinMat); nb.position.set(0, 1.582, 0.1135); nb.rotation.x = -0.46; nose.add(nb);
+    const nt = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), skinMat); nt.scale.set(0.0125, 0.011, 0.014); nt.position.set(0, 1.5665, 0.1245); nose.add(nt);
+    for (const s of [-1, 1]) { const nw = new THREE.Mesh(G.noseT, skinMat); nw.scale.set(0.0072, 0.0085, 0.0085); nw.position.set(s * 0.0102, 1.5645, 0.1185); nose.add(nw);
+      const brow = new THREE.Mesh(G.noseT, skinMat); brow.scale.set(0.028, 0.0075, 0.016); brow.position.set(s * 0.04, 1.6155, 0.1); brow.rotation.z = s * -0.12; nose.add(brow);
+      const cb = new THREE.Mesh(G.noseT, skinMat); cb.scale.set(0.017, 0.014, 0.013); cb.position.set(s * 0.058, 1.568, 0.089); nose.add(cb); } }
   const irisMat = irisPick;
   const mkEye = x => {                                    // Auge: weiße Lederhaut, farbige Iris, Pupille, Glanzpunkt
     const e = new THREE.Mesh(G.eye, eyeWhiteMat); e.position.set(x, 1.6, 0.104);
-    const ir = new THREE.Mesh(G.iris, irisMat); ir.position.set(0, 0, 0.0075); e.add(ir);
-    const pu = new THREE.Mesh(G.pupil, eyeMat); pu.position.set(0, 0, 0.0108); e.add(pu);
-    const gl = new THREE.Mesh(G.pupil, eyeWhiteMat); gl.scale.setScalar(0.35); gl.position.set(0.0028, 0.0028, 0.0125); e.add(gl);
+    const ir = new THREE.Mesh(G.iris, irisMat); ir.position.set(0, 0, 0.0111); e.add(ir);
+    const pu = new THREE.Mesh(G.pupil, eyeMat); pu.position.set(0, 0, 0.0114); e.add(pu);
+    const gl = new THREE.Mesh(G.pupil, eyeWhiteMat); gl.scale.setScalar(0.35); gl.position.set(0.0028, 0.0028, 0.0118); e.add(gl);
     return e;
   };
   const e1 = mkEye(-0.04), e2 = mkEye(0.04);
   const lipMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinMat.color).lerp(new THREE.Color(0xa83e3e), 0.55), roughness: 0.4 });
   const lipU = new THREE.Mesh(G.lip, lipMat); lipU.position.set(0, 1.549, 0.109);
   const lipL = new THREE.Mesh(G.lip, lipMat); lipL.position.set(0, 1.537, 0.108); lipL.scale.set(1.05, 1.15, 1);
+  lipU.scale.y *= lipFull; lipL.scale.y *= lipFull;                                       // volle oder schmale Lippen
+  const mouthCorners = [-1, 1].map(s => { const c = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), lipMat); c.scale.set(0.0055, 0.0045, 0.004); c.position.set(s * 0.0158, 1.5435, 0.1085); c.userData.side = s; group.add(c); return c; });
+  lipU.userData.sx = lipU.scale.x; lipL.userData.sx = lipL.scale.x;
   const nostrils = [-1, 1].map(s => { const n = new THREE.Mesh(G.nostril, eyeMat); n.position.set(s * 0.0075, 1.563, 0.123); return n; });
   for (const e of [e1, e2]) { const lid = new THREE.Mesh(G.lid, skinMat); lid.position.set(0, 0.0012, 0.0016); lid.rotation.x = 0.35; e.add(lid); }   // Oberlider
   // (Lippen, Nasenlöcher und Augen sind in der Gesichtstextur aufgemalt)
   const ears = [-1, 1].map(s => { const ear = new THREE.Mesh(G.ear, skinMat); ear.position.set(s * 0.106, 1.585, -0.004); return ear; });
   const collar = new THREE.Mesh(G.collar, shirt); collar.position.set(0, 1.418, 0); collar.rotation.x = Math.PI / 2;
-  group.add(collar, ...ears);
+  group.add(collar, ...ears, lipU, lipL);                                         // Lippen als feine Wülste (Augen bleiben aufgemalt – als 3D-Augäpfel wirkten sie im Nahbild glasig)
   const brows = [-1, 1].map(s => { const b = new THREE.Mesh(G.brow, hairMat); b.position.set(s * 0.042, 1.624, 0.106); b.rotation.z = s * -0.12; return b; });
   group.add(legL, legR, torso, armL, armR, head, neck, nose, ...brows);
   // Frisur
@@ -5816,9 +6141,22 @@ function makePerson(opts = {}) {
       for (let i = -2; i <= 2; i++) { const l = new THREE.Mesh(lg, hairMat); l.position.set(i * 0.035, 1.675 - Math.abs(i) * 0.012, 0.1 - Math.abs(i) * 0.012); l.rotation.set(0.55 + Math.abs(i) * 0.06, 0, i * 0.35); group.add(l); }
       for (const s of [-1, 1]) { const l = new THREE.Mesh(lg, hairMat); l.position.set(s * 0.118, 1.6, 0.025); l.scale.set(1, 1.3, 1); group.add(l); }
     }
-    if (style === 'long') { const lh = new THREE.Mesh(G.longHair, hairMat); lh.position.set(0, 1.5, -0.075); group.add(lh); }
+    if (style !== 'curly' && style !== 'buzz') {            // Haarvolumen: zweite Schicht oben, Nackenhaar, Koteletten
+      const top = new THREE.Mesh(G.hair, hairMat); top.position.set(0, 1.6, 0); top.rotation.x = -0.3; top.scale.set(1.022, 1.02, 1.022); group.add(top);
+      const nape = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), hairMat); nape.scale.set(0.105, 0.085, 0.085); nape.position.set(0, 1.565, -0.075); group.add(nape);
+      for (const s of [-1, 1]) { const sb = new THREE.Mesh(G.noseT, hairMat); sb.scale.set(0.008, 0.03, 0.016); sb.position.set(s * 0.108, 1.572, 0.045); group.add(sb); }
+      for (let i = 0; i < 10; i++) {                                                        // abstehende feine Härchen brechen die Silhouette auf
+        const a = Math.random() * Math.PI * 2, el = Math.random() * 1.0, fl = new THREE.Mesh(G.fly ??= new THREE.CapsuleGeometry(0.0022, 0.06, 2, 4), hairMat);
+        fl.position.set(Math.sin(a) * Math.sin(el) * 0.118, 1.595 + Math.cos(el) * 0.125, Math.cos(a) * Math.sin(el) * 0.118 - 0.01);
+        fl.rotation.set(Math.cos(a) * 0.9 + (Math.random() - 0.5) * 0.8, 0, -Math.sin(a) * 0.9 + (Math.random() - 0.5) * 0.8); group.add(fl);
+      }
+    }
+    if (style === 'long') {                                                                  // Lange Haare als Vorhang (Drehkörper, flach) + zwei Strähnen nach vorn
+      const lh = new THREE.Mesh(G.longCurtain ??= limbGeo(0.36, 0.1, 0.075, 0.3, 0.012, 0.5), hairMat); lh.position.set(0, 1.62, -0.07); lh.rotation.x = 0.06; group.add(lh);
+      for (const s of [-1, 1]) { const lk = new THREE.Mesh(G.longLock ??= limbGeo(0.26, 0.026, 0.016, 0.3, 0.004), hairMat); lk.position.set(s * 0.105, 1.58, 0.03); lk.rotation.z = s * 0.04; group.add(lk); }
+    }
     if (style === 'bun') { const b = new THREE.Mesh(G.bun, hairMat); b.position.set(0, 1.72, -0.06); group.add(b); }
-    if (style === 'ponytail') { const t = new THREE.Mesh(G.pigtail, hairMat); t.position.set(0, 1.5, -0.14); t.rotation.x = 0.35; group.add(t); const band = new THREE.Mesh(G.scarf, eyeMat); band.scale.setScalar(0.3); band.position.set(0, 1.6, -0.12); group.add(band); }
+    if (style === 'ponytail') { const t = new THREE.Mesh(G.tail ??= limbGeo(0.3, 0.036, 0.012, 0.25, 0.01), hairMat); t.position.set(0, 1.62, -0.125); t.rotation.x = -0.45; group.add(t); const band = new THREE.Mesh(G.scarf, eyeMat); band.scale.setScalar(0.3); band.position.set(0, 1.6, -0.12); group.add(band); }
     // Bart (nicht bei langen Frisuren, ca. jeder Vierte)
     if (!['long', 'bun', 'ponytail'].includes(style) && Math.random() < 0.28) {
       const bd = new THREE.Mesh(G.beard, hairMat); bd.position.set(0, 1.575, 0.005); group.add(bd);
@@ -5830,36 +6168,42 @@ function makePerson(opts = {}) {
   { const beltM = new THREE.MeshStandardMaterial({ color: pick([0x2b1d14, 0x1b1b1b, 0x4a3426]), roughness: 0.5 });
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.012, 6, 18).rotateX(Math.PI / 2), beltM); belt.scale.set(1.36, 1, 0.83); belt.position.y = 0.84; group.add(belt);
     const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.022, 0.008), lampBrass); buckle.position.set(0, 0.84, 0.113); group.add(buckle);
-    for (const leg of [legL, legR]) { const pk = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.004), pocketMat); pk.position.set(0, -0.09, 0.083); leg.add(pk);
-      const sole = new THREE.Mesh(G.sole, rubberMat); sole.position.set(0, -0.815, 0.045); leg.add(sole);
-      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.07), lampWhite); lace.position.set(0, -0.742, 0.06); leg.add(lace); } }
+    for (const leg of [legL, legR]) { const pk = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.004), pocketMat); pk.position.set(0, -0.09, 0.103); leg.add(pk);
+      const sole = new THREE.Mesh(G.sole, rubberMat); sole.position.set(0, -0.415, 0.045); leg.calf.add(sole);
+      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.07), lampWhite); lace.position.set(0, -0.342, 0.06); leg.calf.add(lace); } }
+  if (casual && Math.random() < 0.5) for (const s of [-1, 1]) {                                 // Hemdkragen: zwei Kragenspitzen links/rechts am Hals
+    const cl = new THREE.Mesh(G.collarFlap ??= new THREE.BoxGeometry(0.05, 0.012, 0.055), shirt); cl.position.set(s * 0.034, 1.41, 0.07); cl.rotation.set(0.5, s * -0.35, s * 0.55); group.add(cl);
+  }
   if (casual && Math.random() < 0.45) for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(G.curl, lampWhite); b.scale.setScalar(0.14); b.position.set(0, 1.36 - i * 0.075, 0.108); group.add(b); }   // Knopfleiste
   // Outfit-Besonderheiten
   let skirtMesh = null; const clothMeshes = [];       // Stoffteile, die beim Gehen leicht mitschwingen (siehe Walker.update)
-  if (outfit === 'tee') for (const arm of [armL, armR]) { arm.material = skinMat; const sl = new THREE.Mesh(G.sleeveShort, shirt); sl.position.y = -0.05; arm.add(sl); }                 // kurze Ärmel, nackte Arme
-  if (outfit === 'shorts') for (const leg of [legL, legR]) { leg.material = skinMat; const sh = new THREE.Mesh(G.shortsLeg, pants); sh.position.y = -0.02; leg.add(sh); }                  // Shorts, nackte Waden
+  if (outfit === 'tee') for (const arm of [armL, armR]) { setArmMat(arm, skinMat, false); const sl = new THREE.Mesh(G.sleeveShort, shirt); sl.position.y = -0.05; arm.add(sl); }                 // kurze Ärmel, nackte Arme
+  if (outfit === 'shorts') for (const leg of [legL, legR]) { setLegMat(leg, skinMat); const sh = new THREE.Mesh(G.shortsLeg, pants); sh.position.y = -0.02; leg.add(sh); }                  // Shorts, nackte Waden
   if (outfit === 'dress') {
-    for (const leg of [legL, legR]) leg.material = skinMat;
+    for (const leg of [legL, legR]) setLegMat(leg, skinMat);
     const sk = new THREE.Mesh(G.skirt, shirt); sk.position.y = 0.66; sk.scale.x = torso.scale.x; group.add(sk); skirtMesh = sk;                                                  // Rock
     const sb = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.01, 6, 18).rotateX(Math.PI / 2), lampBrass); sb.scale.set(1.36, 1, 0.84); sb.position.y = 0.86; group.add(sb);
   }
   if (outfit === 'suit') {
     const sm = fabricMat(pick([0x23262d, 0x1b2433, 0x3a3328]), 'plain');
-    for (const leg of [legL, legR]) leg.material = sm;
+    for (const leg of [legL, legR]) setLegMat(leg, sm); pelvis.material = sm;
     torso.material = fabricMat(0xf2f2f2, 'plain');
     const sj = new THREE.Mesh(G.jacket, sm); sj.position.y = 1.1; sj.scale.x = torso.scale.x; sj.scale.z = 0.95; group.add(sj); clothMeshes.push(sj);
-    for (const arm of [armL, armR]) { const sl = new THREE.Mesh(G.sleeve, sm); sl.position.y = -0.05; arm.add(sl); arm.material = sm; }
+    for (const arm of [armL, armR]) { addSleeves(arm, sm); setArmMat(arm, sm); }
     const tie = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.01), new THREE.MeshStandardMaterial({ color: pick([0xc0392b, 0x1f4e8c, 0x2e7d32, 0x6c3483]), roughness: 0.5 })); tie.position.set(0, 1.24, 0.137); group.add(tie);
     const knot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.02), tie.material); knot.position.set(0, 1.36, 0.135); group.add(knot);
     for (const s of [-1, 1]) { const lp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.012), sm); lp.position.set(s * 0.045, 1.3, 0.14); lp.rotation.z = -s * 0.35; group.add(lp); }                    // Revers
   }
-  if (outfit === 'sport') for (const [leg, s] of [[legL, -1], [legR, 1]]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.66, 0.075), lampWhite); st.position.set(s * 0.068, -0.4, 0); leg.add(st); }   // Seitenstreifen
+  if (outfit === 'sport') for (const [leg, s] of [[legL, -1], [legR, 1]]) {                                                                                                               // Seitenstreifen (Oberschenkel + Wade)
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.36, 0.07), lampWhite); st.position.set(s * 0.07, -0.2, 0); leg.add(st);
+    const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.34, 0.06), lampWhite); st2.position.set(s * 0.05, -0.2, 0); leg.calf.add(st2);
+  }
   let jacketed = false;
   if (casual && outfit === 'std' && Math.random() < 0.3) {
     jacketed = true;
     const jm = fabricMat(pick([0x34495e, 0x5d4037, 0x2e4a3a, 0x7b2d26, 0x3b3b3b, 0xb8860b]), pick(['plain', 'knit']));
     const jk = new THREE.Mesh(G.jacket, jm); jk.position.y = 1.1; jk.scale.x = torso.scale.x; group.add(jk); clothMeshes.push(jk);
-    for (const arm of [armL, armR]) { const sl = new THREE.Mesh(G.sleeve, jm); sl.position.y = -0.05; arm.add(sl); }
+    for (const arm of [armL, armR]) addSleeves(arm, jm);
     const zip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.5, 0.01), lampMetal); zip.position.set(0, 1.12, 0.128); group.add(zip);
     const jc = new THREE.Mesh(G.scarf, jm); jc.scale.set(1.15, 1, 1); jc.position.y = 1.43; jc.rotation.x = Math.PI / 2; group.add(jc);                   // Stehkragen
   }
@@ -5871,13 +6215,13 @@ function makePerson(opts = {}) {
   }
   if (casual && !opts.kid && Math.random() < 0.15) {                                    // Wollmütze mit Bommel
     const bm = fabricMat(pick([0xc0392b, 0x2c3e50, 0xf39c12, 0x27ae60, 0x7f8c8d]), 'knit');
-    const bn = new THREE.Mesh(G.beanie, bm); bn.position.y = 1.595; bn.rotation.x = -0.15; group.add(bn);
+    const bn = new THREE.Mesh(G.beanie, bm); bn.position.y = 1.612; bn.rotation.x = -0.55; group.add(bn);                // Mütze sitzt über den Augenbrauen (Stirn bleibt frei)
     const pom = new THREE.Mesh(G.curl, bm); pom.scale.setScalar(0.7); pom.position.set(0, 1.725, -0.01); group.add(pom);
   }
   if (casual && Math.random() < 0.1) {                                                  // Schal
     const sc = new THREE.Mesh(G.scarf, fabricMat(pick([0xc0392b, 0xf1c40f, 0x2980b9, 0x8e44ad]), 'knit')); sc.position.y = 1.43; sc.rotation.x = Math.PI / 2; group.add(sc);
   }
-  if (casual && Math.random() < 0.3) { const w = new THREE.Mesh(G.watch, lampMetal); w.position.set(0, -0.56, 0); w.rotation.z = Math.PI / 2; armL.add(w); }   // Armbanduhr
+  if (casual && Math.random() < 0.3) { const w = new THREE.Mesh(G.watch, lampMetal); w.position.set(0, -0.26, 0); w.rotation.z = Math.PI / 2; armL.fore.add(w); }   // Armbanduhr (am Handgelenk)
   if (opts.glasses) {                                                          // Brille: zwei Ringe mit getönten Gläsern, Steg und Bügel – Augen bleiben sichtbar
     for (const s of [-1, 1]) {
       const rim = new THREE.Mesh(G.glassRing, glassFrameMat); rim.position.set(s * 0.04, 1.6, 0.108); group.add(rim);
@@ -5920,7 +6264,7 @@ function makePerson(opts = {}) {
     const s = opts.scale ?? (opts.kid ? 0.62 : rand(0.92, 1.08));
     group.scale.set(s, s, s);
   }
-  return { group, legL, legR, armL, armR, torso, head, brows, skirt: skirtMesh, cloth: clothMeshes };
+  return { group, legL, legR, armL, armR, torso, head, brows, skirt: skirtMesh, cloth: clothMeshes, face: { lipU, lipL, corners: mouthCorners } };
 }
 /** Mehrere Geometrien zu einer verschmelzen (ohne Zusatz-Bibliothek). */
 function mergeGeos(list) {
@@ -6004,38 +6348,84 @@ class Walker {
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     this.group.rotation.y += diff * Math.min(1, dt * 8);
     if (moving) this.phase += dt * (this.cur || this.speed) * 6;
-    const sw = moving ? Math.sin(this.phase) * 0.5 : 0;
-    this.legL.rotation.x = sw; this.legR.rotation.x = -sw;
     const t = performance.now() / 1000, ph = (this.seedPh ??= Math.random() * 6.28);
+    // Gangbild: weiches Ein-/Ausblenden, Schrittweite nach Tempo, größerer Vorschwung als Rückschwung, Beinhub, Hüftschwung, Vorlage
+    const gt = moving ? 1 : 0; this.gait = (this.gait ?? 0) + (gt - (this.gait ?? 0)) * Math.min(1, dt * (moving ? 8 : 5));
+    const G0 = this.gait, spd = clamp((this.cur || 0) / 1.5, 0, 1.7), amp = G0 * (0.3 + 0.2 * spd);
+    const sn = Math.sin(this.phase), cs = Math.cos(this.phase);
+    const sw = sn * amp;                                                              // (Beinschwung links; wird weiter unten für Arme/Hüfte genutzt)
+    this.legBaseY ??= this.legL.position.y;
+    this.legL.rotation.x = sn * amp * (sn > 0 ? 1.18 : 0.78); this.legR.rotation.x = -sn * amp * (-sn > 0 ? 1.18 : 0.78);
+    this.legL.position.y = this.legBaseY + Math.max(0, -cs) * 0.014 * G0 * spd; this.legR.position.y = this.legBaseY + Math.max(0, cs) * 0.014 * G0 * spd;   // Becken-Hub beim Durchschwingen
+    this.legL.rotation.z = Math.max(0, sn) * 0.03 * G0; this.legR.rotation.z = -Math.max(0, -sn) * 0.03 * G0;                                   // leichte Außenführung
     if (!this.carry) {
-      // im Stand: ab und zu kurze Geste (Arm hebt sich wie beim Erklären / Handy-Blick), sonst leichtes Pendeln
+      // im Stand: ab und zu kurze Geste, sonst leichtes Pendeln; beim Gehen Gegenschwung mit Ellbogen-Beuge
       const gest = moving ? 0 : Math.max(0, Math.sin(t * 0.45 + ph * 3) - 0.8) * 5;
-      this.armL.rotation.x = -sw * 0.7 + (moving ? 0 : Math.sin(t * 1.3 + ph) * 0.035);
-      this.armR.rotation.x = sw * 0.7 + (moving ? 0 : Math.sin(t * 1.3 + ph + 1) * 0.035) - gest * (0.7 + Math.sin(t * 5 + ph) * 0.12);
+      const idle = (1 - G0) * Math.sin(t * 1.3 + ph) * 0.035;
+      this.armL.rotation.x = -sw * 1.15 - Math.max(0, sn) * 0.12 * G0 + idle;
+      this.armR.rotation.x = sw * 1.15 - Math.max(0, -sn) * 0.12 * G0 + (1 - G0) * Math.sin(t * 1.3 + ph + 1) * 0.035 - gest * (0.7 + Math.sin(t * 5 + ph) * 0.12);
+      this.armL.rotation.z = 0.03 + G0 * 0.02 * sn; this.armR.rotation.z = -0.03 + G0 * 0.02 * sn;
     }
-    if (this.dog) {                                                           // Hund trottet neben dem Besitzer, wedelt mit dem Schwanz
-      const d = this.dog, k = d.g, a = this.group, ang = a.rotation.y, kk = Math.min(1, dt * 4);
-      k.position.x += (a.position.x + Math.sin(ang) * 0.1 - Math.cos(ang) * 0.55 - k.position.x) * kk;
-      k.position.z += (a.position.z + Math.cos(ang) * 0.1 + Math.sin(ang) * 0.55 - k.position.z) * kk;
-      k.rotation.y += Math.atan2(Math.sin(ang - k.rotation.y), Math.cos(ang - k.rotation.y)) * kk;
-      d.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(this.phase * 1.6 + (i % 2 ? Math.PI : 0) + (i > 1 ? 1.5 : 0)) * 0.6 : 0; });
+    // Gewichtsverlagerung im Stand (langsam von Bein zu Bein) und Ruhe-Atmung
+    const shift = (1 - G0) * Math.sin(t * 0.45 + ph * 2);
+    if (this.torso) { this.torso.position.x = G0 * sn * 0.014 + shift * 0.012; }
+    // Armposen mit weichem Übergang: nach Regal greifen (Kunden), kurze Aktionen (Scannen, Fegen, Auszeichnen)
+    let xY = 0, xX = 0;                                                       // Zusatzdrehung des Oberkörpers aus Aktionen
+    { const rk = this.reachK = (this.reachK || 0) + ((this.reaching ? 1 : 0) - (this.reachK || 0)) * Math.min(1, dt * 6);
+      if (rk > 0.01 && !this.carry) {
+        this.armR.rotation.x += (-1.45 + Math.sin(t * 6.5) * 0.05 - this.armR.rotation.x) * rk;                       // rechter Arm greift ins Fach
+        this.armL.rotation.x += (-0.3 - this.armL.rotation.x) * rk * 0.6;
+      }
+      if (this.actT > 0 && !this.carry) {
+        this.actT -= dt; const k = clamp(Math.min(this.actT, 0.2) / 0.2, 0, 1), u = this.actDur ? 1 - this.actT / this.actDur : 0;
+        if (this.actKind === 'scan') {                                                                                // Kassierer: Ware über den Scanner ziehen (Arm schwingt seitlich)
+          this.armR.rotation.x += (-0.85 - this.armR.rotation.x) * k; this.armR.rotation.z += (-0.15 + Math.sin(u * Math.PI) * 0.7 - this.armR.rotation.z) * k;
+          xY += Math.sin(u * Math.PI) * -0.12 * k;
+        } else if (this.actKind === 'sweep') {                                                                        // Reinigungskraft: fegt/wischt mit beiden Armen im Takt
+          const sw2 = Math.sin(t * 6);
+          this.armL.rotation.x += (-0.95 - this.armL.rotation.x) * k; this.armR.rotation.x += (-0.85 - this.armR.rotation.x) * k;
+          this.armL.rotation.z += (0.15 + sw2 * 0.25 - this.armL.rotation.z) * k; this.armR.rotation.z += (-0.15 + sw2 * 0.25 - this.armR.rotation.z) * k;
+          xY += sw2 * 0.18 * k; xX += 0.1 * k;
+        }
+      }
+    }
+    bendJoints(this, cs, G0, amp);                                            // Knie & Ellbogen beugen sich passend zu Bein-/Armstellung
+    if (this.kid || this.dog) {                                               // Spur des Elternteils: Kind & Hund folgen genau dem Weg (so laufen sie nie durch Regale)
+      const tr = (this.trail ||= []), a0 = this.group.position, last = tr[tr.length - 1];
+      if (!last || Math.hypot(a0.x - last.x, a0.z - last.z) > 0.1) { tr.push({ x: a0.x, z: a0.z }); if (tr.length > 40) tr.shift(); }
+    }
+    const follow = (obj, back, speedMul) => {                                 // bewegt obj zum Spurpunkt „back“ Schritte (à 0,1 m) hinter dem Elternteil
+      const tr = this.trail, tp = tr[Math.max(0, tr.length - 1 - back)] || this.group.position, k = obj.position;
+      const dx = tp.x - k.x, dz = tp.z - k.z, d = Math.hypot(dx, dz), step = Math.min(d, Math.max(this.cur || 0, 1.0) * speedMul * dt);
+      if (d > 0.02) { k.x += dx / d * step; k.z += dz / d * step; obj.rotation.y += Math.atan2(Math.sin(Math.atan2(dx, dz) - obj.rotation.y), Math.cos(Math.atan2(dx, dz) - obj.rotation.y)) * Math.min(1, dt * 8); }
+      else obj.rotation.y += Math.atan2(Math.sin(this.group.rotation.y - obj.rotation.y), Math.cos(this.group.rotation.y - obj.rotation.y)) * Math.min(1, dt * 4);
+      return d > 0.05;
+    };
+    if (this.dog) {                                                           // Hund trottet hinter dem Besitzer, wedelt mit dem Schwanz
+      const d = this.dog, movingD = follow(d.g, 5, 1.7);                      // Beine laufen nur, wenn der Hund sich bewegt
+      d.legs.forEach((l, i) => { l.rotation.x = movingD ? Math.sin(performance.now() / 70 + (i % 2 ? Math.PI : 0) + (i > 1 ? 1.5 : 0)) * 0.6 : 0; });
       d.tail.rotation.z = Math.sin(t * 9) * 0.5;
     }
     if (this.kid) {                                                           // Kind läuft an der Hand/hinter dem Elternteil her
-      const k = this.kid.group, a = this.group, ang = a.rotation.y, kk = Math.min(1, dt * 5);
-      k.position.x += (a.position.x - Math.sin(ang) * 0.6 + Math.cos(ang) * 0.38 - k.position.x) * kk;
-      k.position.z += (a.position.z - Math.cos(ang) * 0.6 - Math.sin(ang) * 0.38 - k.position.z) * kk;
-      k.rotation.y += Math.atan2(Math.sin(ang - k.rotation.y), Math.cos(ang - k.rotation.y)) * kk;
-      this.kid.legL.rotation.x = sw * 1.1; this.kid.legR.rotation.x = -sw * 1.1; this.kid.armL.rotation.x = -sw; this.kid.armR.rotation.x = sw;
+      const kidMoves = follow(this.kid.group, 7, 1.5), ks = kidMoves ? Math.sin((this.kidPh = (this.kidPh || 0) + dt * 9)) * 0.5 : 0;
+      this.kid.legL.rotation.x = ks * 1.1; this.kid.legR.rotation.x = -ks * 1.1; this.kid.armL.rotation.x = -ks; this.kid.armR.rotation.x = ks;
+      bendJoints(this.kid, Math.cos(this.kidPh || 0), kidMoves ? 1 : 0, 0.4);
+    }
+    if (this.face) {                                                          // Ausdruck: Lächeln (k > 0) hebt Mundwinkel & weitet Lippen, Stirnrunzeln (k < 0) senkt sie
+      const f = this.face, tgt = this.expr ?? 0.12; this.exprK = (this.exprK ?? 0) + (tgt - (this.exprK ?? 0)) * Math.min(1, dt * 3.5);
+      const k = this.exprK, w = 1 + 0.22 * Math.max(k, 0) - 0.12 * Math.max(-k, 0);
+      f.lipU.scale.x = f.lipU.userData.sx * w; f.lipL.scale.x = f.lipL.userData.sx * w;
+      for (const c of f.corners) { c.position.y = 1.5435 + 0.0055 * k; c.position.x = c.userData.side * (0.0158 + 0.004 * k); }
     }
     if (this.brows && this.patience) {                                        // Mimik: wer lange in der Schlange steht, schaut zunehmend genervt
       const ang = this.ck && this.waited > 0 && this.state !== 'shopping' ? clamp(this.waited / this.patience, 0, 1) : 0;
       if (ang !== this._ang) { this._ang = ang; this.brows.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.rotation.z = s * (0.5 * ang - 0.12); b.position.y = 1.624 - 0.006 * ang; }); }
     }
     if (this.torso) {                                                         // Stoffbewegung: Oberkörper dreht sich im Gehtakt mit, Jacken folgen, Röcke schwingen
-      const tw = moving ? Math.sin(this.phase) * 0.07 : 0, roll = moving ? Math.cos(this.phase * 2) * 0.015 : 0;
-      this.torso.rotation.y = tw; this.torso.rotation.z = roll;
-      if (this.cloth) for (const c of this.cloth) { c.rotation.y = tw; c.rotation.z = roll; }
+      const tw = G0 * sn * 0.08, roll = G0 * cs * 0.02 + shift * 0.012, lean = G0 * 0.05 * spd + (this.reachK || 0) * 0.12;   // Oberkörper dreht gegen die Hüfte, rollt leicht, lehnt sich beim Gehen nach vorn
+      this.torso.rotation.y = tw + xY; this.torso.rotation.z = roll; this.torso.rotation.x = lean + xX;
+      this.head.rotation.x = -(lean + xX) * 0.6 + (this.reachK || 0) * -0.08;
+      if (this.cloth) for (const c of this.cloth) { c.rotation.y = tw + xY; c.rotation.z = roll; c.rotation.x = lean + xX; c.position.x = this.torso.position.x; }
       if (this.skirt) { const sw2 = moving ? Math.sin(this.phase) : 0; this.skirt.rotation.x = sw2 * 0.09; this.skirt.rotation.z = roll * 2 + (moving ? Math.sin(this.phase + 1) * 0.04 : 0); this.skirt.scale.z = 1 + Math.abs(sw2) * 0.06; }
     }
     if (this.torso) {                                                         // Atmen im Stand, Schrittwippen beim Gehen, Kopf leicht mitbewegt
@@ -6312,7 +6702,7 @@ class Customer extends Walker {
         : customerLook(type));
     } finally { restore(); }
     this.thief = thief; this.type = type; this.seed = seed; this.regular = reg;
-    this.group.position.set(rand(-0.8, 0.8), 0, 19.5);
+    this.pickArrival();                                  // kommt zu Fuß von der Straße oder steigt aus einem geparkten Auto
     this.speed = rand(T.speed[0], T.speed[1]);
     this.patience = T.patience; this.cashProb = T.cash; this.sens = T.sens;
     this.payCash = Math.random() < T.cash; // Barzahler meiden reine Kartenkassen
@@ -6343,7 +6733,7 @@ class Customer extends Walker {
     };
     this.pickProduct = pickProduct;
     this.list = Array.from({ length: n }, pickProduct);
-    if (!thief && type !== 'senior' && Math.random() < 0.08) {              // manche Kunden bringen ihr Kind mit
+    if (!thief && (type === 'family' || (type !== 'senior' && Math.random() < 0.08))) {   // Familien immer, manche andere bringen ihr Kind mit
       this.kid = new Walker({ kid: true, shirt: pick([0xf39c12, 0x3498db, 0xe84393, 0x2ecc71, 0xe74c3c]), hair: pick(['short', 'ponytail', 'curly']) });
       this.kid.group.position.copy(this.group.position);
     } else if (!thief && type !== 'bargain' && Math.random() < 0.05) {      // oder den Hund (Hunde dürfen mit – draußen angeleint ginge auch)
@@ -6373,17 +6763,12 @@ class Customer extends Walker {
         this.group.add(this.container);
       }
     }
-    // Familien haben ein Kind dabei
-    if (type === 'family') {
-      const kid = makePerson({ kid: true });
-      kid.group.position.set(-0.55, 0, -0.1); this.group.add(kid.group); this.kid = kid;
-    }
+    // (Familien haben immer ein Kind dabei – siehe oben: das Kind läuft als eigene Figur auf der Spur des Elternteils)
     // Anklickbar (Ansprechen / Dieb festhalten)
     this.hit = new THREE.Mesh(custHitGeo, invisibleMat);
     this.hit.position.y = 0.9; this.hit.userData = { type: 'customer', cust: this };
     this.group.add(this.hit); interactables.push(this.hit);
-    doorChime();
-    this.goTo({ x: rand(-0.8, 0.8), z: 11 }, () => {
+    this.walkIn(() => { doorChime(); this.goTo({ x: rand(-0.8, 0.8), z: 11 }, () => {
       const rain = state.weather === 'rain';
       if (Math.random() < (rain ? 0.3 : 0.06)) spawnLitter('dirt', this.pos.x, this.pos.z - 0.3); // dreckige Schuhe
       if (rain && Math.random() < 0.1) spawnLitter('puddle', this.pos.x + 0.4, this.pos.z - 0.6); // nasser Schirm
@@ -6394,7 +6779,36 @@ class Customer extends Walker {
       const dep = !this.thief && Math.random() < 0.25 ? nearestDeposit(this.pos) : null;
       if (dep) return this.returnBottles(dep);
       this.nextItem();
-    });
+    }); });
+  }
+  /** Ankunft: 55 % steigen aus einem freien, geparkten Auto (zwischen den Wagen), sonst kommen sie zu Fuß von der Straße. */
+  pickArrival() {
+    const fx = rand(-0.8, 0.8), parked = typeof cars !== 'undefined' ? cars.filter(c => c.state === 'parked' && !c.owner && c.g.visible) : [];
+    let A;
+    if (parked.length && Math.random() < 0.55) {
+      const car = pick(parked), xg = car.spotX + (car.spotX >= 0 ? -1.6 : 1.6);          // Lücke zwischen zwei Autos
+      car.owner = this; A = { type: 'car', car, xg };
+      this.group.position.set(xg, 0, car.spotZ);
+    } else {
+      const xs = (Math.random() < 0.5 ? -1 : 1) * rand(5, 24), cols = [0, 3.2, -3.2, 6.4, -6.4, 9.6, -9.6, 12.8, -12.8];
+      A = { type: 'walk', xg: cols.reduce((b, c) => Math.abs(c - xs) < Math.abs(b - xs) ? c : b, 0), side: xs < 0 ? -1 : 1 };
+      this.group.position.set(xs, 0, 42.5);
+    }
+    A.points = [...(A.type === 'walk' ? [{ x: A.xg, z: 42.5 }] : []), { x: A.xg, z: 23 }, ...(Math.abs(A.xg) < 0.8 ? [{ x: (Math.random() < 0.5 ? -1 : 1) * 1.1, z: 22.3 }] : []), { x: fx, z: 19.5 }];
+    this.arrival = A;
+    this.group.rotation.y = this.faceAngle = Math.PI;                                    // Blick Richtung Markt
+  }
+  walkIn(cb) {
+    const A = this.arrival; if (!A) return cb();
+    this.path = A.points.map(p => ({ ...p })); this.onArrive = cb;
+  }
+  /** Abgang: zurück durch die Lücke zum Auto (verschwindet dort) bzw. zu Fuß zurück zur Straße. */
+  walkOut(cb) {
+    const A = this.arrival; if (!A) return this.goTo({ x: rand(-0.8, 0.8), z: 19.5 }, cb);
+    const pts = A.points.slice(0, -1).reverse().map(p => ({ ...p }));
+    if (A.type === 'car') pts.push({ x: A.xg, z: A.car.spotZ });
+    else pts.push({ x: A.side * 36, z: 42.5 });
+    this.path = pts; this.onArrive = cb;
   }
   returnBottles(u) {
     this.goTo(localToWorld(u, rand(-0.2, 0.2), 0.9), () => {
@@ -6447,7 +6861,7 @@ class Customer extends Walker {
     m.scale.setScalar(this.bigCart ? 0.8 : 0.6);
     this.container.add(m); this.minis.push(m);
   }
-  remove() { removeFrom(interactables, this.hit); super.remove(); }
+  remove() { removeFrom(interactables, this.hit); if (this.arrival?.car && this.arrival.car.owner === this) this.arrival.car.owner = null; super.remove(); }
   /** Spieler oder Ladendetektiv spricht den Kunden an bzw. hält ihn fest. */
   confront(by = null) {
     if (this.state === 'asking' && !by) { this.endAsk('player'); return; } // Kunde sucht etwas → helfen
@@ -6469,7 +6883,7 @@ class Customer extends Walker {
       toast(`👮 ${by ? by + ' hat einen' : ''}${by ? ' ' : ''}Dieb erwischt! Ware im Wert von ${fmt(value)} zurück${back ? '' : ' (Regal war schon voll)'}.`, 'money');
       blip(660, 0.1, 'triangle', 0.06); setTimeout(() => blip(990, 0.2, 'triangle', 0.06), 120);
       this.speed = 1.7;
-      this.goTo({ x: rand(-0.8, 0.8), z: 19.5 }, () => { this.remove(); removeFrom(customers, this); });
+      this.walkOut(() => { this.remove(); removeFrom(customers, this); });
       return;
     }
     if (this.thief) {
@@ -6488,6 +6902,7 @@ class Customer extends Walker {
   complain(reason, text) {
     if (!this.complaints.includes(reason)) this.complaints.push(reason);
     if (text) this.say(text);
+    this.expr = -0.85; clearTimeout(this.exprT); this.exprT = setTimeout(() => { this.expr = 0.1; }, 3500);   // Gesicht: Stirnrunzeln, Mundwinkel nach unten
   }
   nextItem() {
     if (!this.list.length) return this.finishShopping();
@@ -6507,8 +6922,9 @@ class Customer extends Walker {
       return this.goCounter(s.unit, p);
     }
     this.goTo(standPoint(s), () => {
-      this.faceAngle = faceToSlot(s);
+      this.faceAngle = faceToSlot(s); this.reaching = true;                    // Arm greift ins Regal
       this.after(rand(0.8, 1.6), () => {
+        this.reaching = false;
         if (this.thief) {
           if (s.product === p && s.items.length && !this.thiefScared) this.steal(p, s);
           return this.after(rand(0.4, 1.0), () => this.nextItem());
@@ -6525,6 +6941,7 @@ class Customer extends Walker {
           else {
             popItem(s);
             this.basket.push(p); this.seen.push(seen); this.pf.push(df * cf); this.addToContainer(p);
+            if (Math.random() < 0.6) { this.expr = 0.55; clearTimeout(this.exprT); this.exprT = setTimeout(() => { this.expr = 0.12; }, 2600); }   // freut sich über den Fund: kurzes Lächeln
             if (cf < 1 && !this.couponSaid) { this.couponSaid = true; this.say('✂️ Dafür hab ich einen Coupon!'); }
             if (SPILLS[p.id] && Math.random() < 0.05) {
               const sp = standPoint(s, 0.3);
@@ -6601,6 +7018,37 @@ class Customer extends Walker {
     best.queue.push(this);
     refreshQueue(best);
     this.impulseBuy(best);
+    this.kidWhine(best);
+  }
+  /** Kind in der Schlange nörgelt manchmal nach Süßem: Gibt es Süßes am Kassenregal, kauft der Elternteil oft eins – sonst sinkt seine Geduld. */
+  kidWhine(ck) {
+    if (!this.kid || Math.random() > 0.55) return;
+    const kid = this.kid;
+    setTimeout(() => {
+      if (!customers.includes(this) || !this.kid || this.state === 'leaving') return;
+      kid.say(pick(['Mamaaa, ich will was Süßes! 🍭', 'Menno, bitte Schokolade! 🍫', 'Papaaa, Bonbons, bitte! 🍬', 'Ich will Gummibärchen! 🧸']));
+      kid.group.rotation.x = 0.0;
+      setTimeout(() => {
+        if (!customers.includes(this) || !this.kid) return;
+        const near = slots.filter(s => s.kind === 'impulse' && s.items.length && !isExpired(s) && Math.hypot(s.x - ck.x, s.z - ck.z) < 4.5);
+        const sweet = near.filter(s => s.product.cat === 'snacks'), pool = sweet.length ? sweet : [];
+        if (pool.length) {
+          const s = pick(pool), p = s.product, seen = s.tagPrice ?? p.price;
+          if (Math.random() < 0.85 && seen <= p.base * 1.6) {
+            popItem(s); this.basket.push(p); this.seen.push(seen); this.pf.push(1); this.addToContainer(p);
+            this.say(pick(['Na gut, aber nur eins! 😅', 'Also gut, ausnahmsweise 🙄']));
+            setTimeout(() => this.kid && this.kid.say('Juhu! 🎉'), 900);
+            state.stats.impulse = (state.stats.impulse || 0) + 1; state.stats.kidSweets = (state.stats.kidSweets || 0) + 1;
+            return;
+          }
+          this.say('Nein, das ist mir zu teuer! 😠'); setTimeout(() => this.kid && this.kid.say('Buääh 😭'), 700); this.patience *= 0.8; return;
+        }
+        this.say(pick(['Nicht jetzt, gleich sind wir fertig! 😤', 'Nein, es gibt nichts Süßes! 🙄']));
+        setTimeout(() => this.kid && this.kid.say('Buääh 😭'), 900);
+        this.patience *= 0.75;                                                // genervter Elternteil verliert schneller die Geduld
+        if (!state.rushShown.kidHint) { state.rushShown.kidHint = true; toast('👶 Ein Kind quengelt an der Kasse – ein Süßwaren-Kassenregal („Impulsregal“) mit Snacks nahe der Kasse macht daraus Zusatzumsatz.'); }
+      }, 1800);
+    }, 1200 + Math.random() * 1500);
   }
   /** Kassenregal: Wer an der Kasse wartet, greift manchmal noch spontan zu. */
   impulseBuy(ck) {
@@ -6732,6 +7180,7 @@ class Customer extends Walker {
       // Nörgler ziehen schon für Kleinigkeiten einen Stern ab und vergeben selten die Bestnote
       if (this.type === 'grumpy') stars = n > 0 ? stars - 1 : Math.random() < 0.5 ? Math.min(stars, 4) : stars;
       stars = clamp(stars, 1, 5);
+      clearTimeout(this.exprT); this.expr = stars >= 4 ? 1 : stars <= 2 ? -0.9 : 0.25;               // zufrieden: Lächeln, unzufrieden: Mundwinkel runter
       addReview(stars, this.complaints);
       if (stars >= 4) addXP(3);
       if (CUSTOMER_TYPES[this.type].influence) influencerPost(this, stars);
@@ -6751,7 +7200,7 @@ class Customer extends Walker {
       });
       return;
     }
-    this.goTo({ x: rand(-0.8, 0.8), z: 19.5 }, () => { this.remove(); removeFrom(customers, this); });
+    this.walkOut(() => { this.remove(); removeFrom(customers, this); });
   }
   update(dt) {
     if (this.freezeT > 0) { this.freezeT -= dt; return; } // vom Alarm erschrocken
@@ -6854,7 +7303,7 @@ function serveCounter(u, by = null) {
   } else {
     popItem(s);
     c.basket.push(p); c.seen.push(p.price); c.pf.push(1); c.addToContainer(p);
-    c.say(pick(['Danke! 😊', 'Lecker! 😋', 'Genau so, danke!', 'Super, danke 👍']));
+    c.say(pick(['Danke! 😊', 'Lecker! 😋', 'Genau so, danke!', 'Super, danke 👍'])); c.expr = 0.9; clearTimeout(c.exprT); c.exprT = setTimeout(() => { c.expr = 0.12; }, 3000);
     blip(980, 0.05, 'triangle', 0.04);
   }
   c.after(0.6, () => c.nextItem());
@@ -7823,7 +8272,7 @@ const workerWage = w => !STAFF[w.role] || state.restDay ? 0 : Math.round((STAFF[
 // ---------------------------------------------------------------------
 const STAFF = {
   cashier: { name: 'Kassierer/in', wage: 60, desc: 'Übernimmt eine Kasse: scannt und gibt immer das richtige Wechselgeld. Höchstens 1 pro Kasse.', shirt: 0x2f855a, cap: 0x1f5f3f },
-  stocker: { name: 'Auffüller/in', wage: 50, desc: 'Räumt Kartons in passende Regale, zeichnet die Preise aus und bringt verdorbene Ware in den Müll. Höchstens 3.', shirt: 0x2b6cb0, cap: 0x1b4f80 },
+  stocker: { name: 'Auffüller/in', wage: 50, desc: 'Räumt Kartons in passende Regale und bringt verdorbene Ware in den Müll. Preise zeichnet er nur aus, wenn du ihm die Aufgabe an der Aufgabentafel im Büro zuweist. Höchstens 3.', shirt: 0x2b6cb0, cap: 0x1b4f80 },
   cleaner: { name: 'Reinigungskraft', wage: 40, desc: 'Fegt Müll und wischt Flecken im Laden (bringt eigenen Besen & Mopp mit). Höchstens 2.', shirt: 0x8e44ad, cap: 0x5b2c6f },
   technician: { name: 'Haustechniker/in', wage: 55, desc: 'Repariert defekte Kühlregale. Höchstens 2.', shirt: 0xd35400, cap: 0x873600 },
   guard:   { name: 'Ladendetektiv', wage: 70, desc: 'Profi: steht am Ausgang und hält 3 von 4 Dieben auf. Höchstens 1.', shirt: 0x17202a, cap: 0x111111 },
@@ -7862,6 +8311,7 @@ class Worker extends Walker {
     super({ shirt: STAFF[role].shirt, cap: STAFF[role].cap, role });
     this.role = role; this.speed = 1.9; this.carry = null; this.busy = false; this.think = 1; this.scanT = 1; this.atPost = false;
     this.onBreak = false; this.ck = null; this.counter = null; this.catchT = 0; this.serveT = 2;
+    this.labelTask = false;                    // Aufgabe „Preise auszeichnen“ (Aufgabentafel im Büro)
     this.energy = 100; this.xp = 0; this.shift = 'full'; this.offDuty = false; this.happy = 60; this.seatId = null; this.hireDay = state.day;
     this.name = pick(WORKER_NAMES.filter(n => !workers.some(w => w.name === n))) || pick(WORKER_NAMES);
     workers.push(this);
@@ -8024,6 +8474,7 @@ class Worker extends Walker {
     this.goTo({ x: best.x + 0.45, z: best.z + 0.3 }, () => {
       this.faceAngle = Math.atan2(best.x - this.pos.x, best.z - this.pos.z);
       const wipe = () => {
+        this.actKind = 'sweep'; this.actDur = this.actT = 1.0;
         if (cleanLitter(best, true)) { this.busy = false; this.think = 0.3; addWorkerXP(this, 2); }
         else this.after(0.8 / workerEff(this), wipe);
       };
@@ -8121,7 +8572,7 @@ class Worker extends Walker {
     if (this.atPost && !c && !(this.ck?.queue.length) && (this.helpT = (this.helpT || 0) - dt) <= 0) { this.helpT = 1; if (this.selfHelp()) return; }
     if (!this.atPost || !c || !c.counterItems.length || state.atRegister === this.ck) { this.scanT = 1; return; }
     this.scanT -= dt * workerEff(this);
-    if (this.scanT <= 0) { this.scanT = 0.9 * ckT(this.ck).scan; c.scanItem(c.counterItems[0]); addWorkerXP(this, 0.5); }
+    if (this.scanT <= 0) { this.scanT = 0.9 * ckT(this.ck).scan; c.scanItem(c.counterItems[0]); addWorkerXP(this, 0.5); this.actKind = 'scan'; this.actDur = this.actT = 0.55; }
   }
   stockerTick(dt) {
     if (this.busy) return;
@@ -8145,6 +8596,18 @@ class Worker extends Walker {
     if (emp) { this.startJob(emp, false); return; }
     for (const b of free) {
       if (findSlotFor(b.product)) { this.startJob(b, false); return; }
+    }
+    // Zugewiesene Aufgabe „Preise auszeichnen“: Regalfächer mit falschem/fehlendem Schild nachziehen
+    if (this.labelTask && !state.upgrades.esl) {
+      const s = slots.find(x => x.product && x.items.length && tagOutdated(x) && !isCounter(x.unit) && !x.claimed);
+      if (s) {
+        this.busy = true; this.atPost = false; s.claimed = this;
+        this.goTo(standPoint(s, 0), () => {
+          this.faceAngle = faceToSlot(s);
+          this.actKind = 'scan'; this.actDur = this.actT = 1.0 / workerEff(this);                                  // Auszeichnen: Arm führt das Etikettiergerät
+          this.after(1.0 / workerEff(this), () => { if (labelSlot(s)) { addWorkerXP(this, 0.4); this.say('🏷 Preis ausgezeichnet'); } s.claimed = null; this.busy = false; this.think = 0.3; });
+        });
+      }
     }
   }
   /** Kundenberater: hilft Kunden, die nach dem Weg fragen (mit Bonus), sonst läuft er durch den Laden. */
@@ -8308,7 +8771,7 @@ class Worker extends Walker {
     this.after(0.28 / workerEff(this), () => {
       const b = this.carry; if (!b) return;
       if (placeItemFrom(b, s)) {
-        labelSlot(s, true); // Auffüller zeichnen den aktuellen Preis aus
+        if (this.labelTask) labelSlot(s, true); // nur wer die Aufgabe „Preise auszeichnen“ hat, zeichnet beim Einräumen aus
         addWorkerXP(this, 0.15);
         if (b.count <= 0) { makeEmpty(b); setBoxScale(b, 0.7); this.goCardboard(); } // leeren Karton wegbringen
         else this.fillLoop(s);
@@ -8541,7 +9004,7 @@ function saveGame(manual) {
       reputation: state.reputation, stats: state.stats,
       upgrades: state.upgrades, staff: state.staff,
       units: units.map(u => [u.id, u.kind, u.x, u.z, u.theta, u.broken ? Math.round(u.brokenT || 1) : 0, u.bottles || 0, u.kind === 'baler' ? [u.pressCount, u.bales] : 0, isRackKind(u.kind) && u.allow?.size ? [...u.allow] : 0, u.skin || 0]), unitCounter, skinsOwned: Object.keys(state.skinsOwned),
-      team: workers.filter(w => w.role !== 'leaving').map(w => [w.role, w.name, w.shift || 'full', Math.round((w.xp || 0) * 10) / 10, Math.round(w.happy ?? 60), w.hireDay ?? state.day]),
+      team: workers.filter(w => w.role !== 'leaving').map(w => [w.role, w.name, w.shift || 'full', Math.round((w.xp || 0) * 10) / 10, Math.round(w.happy ?? 60), w.hireDay ?? state.day, w.labelTask ? 1 : 0]),
       staffFurn: true,
       regulars: state.regulars.map(r => ({ ...r, inStore: false })), wishes: state.wishes, event: state.event, rival: state.rival,
       rivalCooldown: state.rivalCooldown, rivalsBeaten: state.rivalsBeaten, contracts: state.contracts, announcements: state.announcements,
@@ -8645,9 +9108,9 @@ function loadGame(d) {
   // Namen, Schichten und Erfahrung des Teams wiederherstellen
   if (Array.isArray(d.team)) {
     const left = workers.slice();
-    for (const [role, name, shift, xp, happy, hireDay] of d.team) {
+    for (const [role, name, shift, xp, happy, hireDay, labelTask] of d.team) {
       const w = left.find(x => x.role === role); if (!w) continue;
-      removeFrom(left, w);
+      removeFrom(left, w); w.labelTask = !!labelTask;
       if (name) w.name = name;
       w.shift = SHIFTS[shift] ? shift : 'full'; w.xp = num(xp, 0); w.happy = clamp(num(happy, 60), 0, 100); w.hireDay = num(hireDay, state.day);
     }
@@ -9457,7 +9920,7 @@ const keys = {};
 let locked = false, placeHeld = false, placeTimer = 0;
 const SENS_BASE = 0.0022;
 const sensNow = () => SENS_BASE * settings.sens;
-const uiBlocking = () => state.menuOpen || state.changeOpen || state.summaryOpen || state.adminOpen || state.thermoOpen || state.planOpen || state.clipOpen || state.paOpen;
+const uiBlocking = () => state.menuOpen || state.changeOpen || state.summaryOpen || state.adminOpen || state.thermoOpen || state.planOpen || state.clipOpen || state.paOpen || state.tasksOpen;
 $('planClose').addEventListener('click', () => closePlanView());
 // Klemmbrett-Fenster
 function openClip(unit) { state.clipOpen = true; state.clipUnit = unit; document.exitPointerLock?.(); renderClip(); $('clip').classList.remove('hidden'); }
@@ -9555,6 +10018,7 @@ addEventListener('keydown', e => {
   if (!state.started) return;
   if (state.adminOpen) { if (e.code === 'Escape' || e.code === 'F9') { e.preventDefault(); closeAdmin(); } return; }
   if (e.code === 'F9') { e.preventDefault(); if (!state.menuOpen && !state.changeOpen && !state.summaryOpen && !state.thermoOpen && !state.clipOpen && !state.planOpen) openAdmin(); return; }
+  if (state.tasksOpen) { if (e.code === 'Escape' || e.code === 'KeyE') { e.preventDefault(); closeTasks(); } return; }
   if (state.paOpen) { if (e.code === 'Escape') { e.preventDefault(); closePA(); } return; }      // Durchsage-Fenster: Tippen erlaubt, Esc schließt
   if (state.menuOpen) { if (e.code === 'Escape' || e.code === 'KeyE') closeComputer(); return; }
   if (state.planOpen) { if (e.code === 'Escape' || e.code === 'KeyE') closePlanView(); return; }
@@ -9741,6 +10205,7 @@ function updateHint() {
       h = t.cust.marker ? '[E] 🚨 Dieb festhalten!' : t.cust.state === 'asking' ? `❓ [E] Helfen – sucht ${t.cust.askFor?.name}` : `${t.cust.regular ? '⭐ ' + t.cust.regular.name : T.icon + ' ' + T.name} · [E] Ansprechen (Diebstahlverdacht)`;
     }
     else if (t.type === 'computer') h = '[E] Computer benutzen (Bestellen, Preise, Ausbau, Personal)';
+    else if (t.type === 'taskboard') h = '📋 [E] Aufgabentafel: Auffüllern Aufgaben zuweisen (z. B. Preise auszeichnen)';
     else if (t.type === 'mic') h = `🎙 [E] Mikrofon: Durchsage aufnehmen${state.upgrades.speakers ? '' : ' (Lautsprecher fehlen noch – Computer → Ausbau)'}`;
     else if (t.type === 'sign') h = state.open ? '[E] Laden schließen' : '[E] Laden öffnen';
   }
@@ -9759,6 +10224,7 @@ function interact() {
   if (t.type === 'strayCart') { grabCart(t.cart); return; }
   if (t.type === 'clipboard') { openClip(t.unit); return; }
   if (t.type === 'mic') { openPA(); return; }
+  if (t.type === 'taskboard') { openTasks(); return; }
   if (t.type === 'fusebox') { if (state.powerOut) endPowerOut(); else toast('⚡ Sicherungskasten – alles in Ordnung'); return; }
   if (t.type === 'leak') { toast('💧 Dafür brauchst du den Werkzeugkasten (Technik-Station) – dann Linksklick aufs Rohr', 'bad'); return; }
   if (t.type === 'inspector') { t.who.say('Ich mache nur meine Arbeit 📝'); return; }
@@ -11068,21 +11534,25 @@ function updateCars(dt) {
     c.on = c.lvl <= L && free.indexOf(c) < want;
     if (c.on && c.state === 'off' && carSpawnT <= 0) {            // neues Auto biegt von der Straße ein (eins nach dem anderen)
       carSpawnT = 1.6 + Math.random() * 1.6;
-      c.state = 'in'; c.path = carPathIn(c); const s = c.path.shift();
+      c.state = 'in'; c.spd = 0; c.path = carPathIn(c); const s = c.path.shift();
       c.g.position.set(s.x, 0, s.z); c.rot = -Math.PI / 2; c.g.rotation.y = c.rot; c.g.visible = true;
-    } else if (!c.on && c.state === 'parked') {                    // Kunde fertig: rückwärts ausparken, dann über die Ausfahrt auf die Straße
-      c.state = 'out'; c.path = carPathOut(c);
+    } else if (!c.on && c.state === 'parked' && !(c.owner && customers.includes(c.owner))) {   // Auto bleibt, solange sein Fahrer noch einkauft                    // Kunde fertig: rückwärts ausparken, dann über die Ausfahrt auf die Straße
+      c.state = 'out'; c.spd = 0; c.path = carPathOut(c);
     }
     if (c.state === 'in' || c.state === 'out') {
       const t = c.path[0], px = c.g.position.x, pz = c.g.position.z, dx = t.x - px, dz = t.z - pz, d = Math.hypot(dx, dz);
       const onRoad = pz > 43.5, speed = t.rev ? 1.7 : onRoad ? 8 : c.state === 'in' && c.path.length <= 2 ? 2.2 : 4.6;
-      const step = Math.min(d, speed * dt);
+      c.spd = (c.spd ?? 0) + (speed - (c.spd ?? 0)) * Math.min(1, dt * 1.6);                       // weich beschleunigen/bremsen
+      const step = Math.min(d, c.spd * dt * (t.rev ? 1 : 1));
+      let dRot = 0;
       if (d > 1e-4) {
         c.g.position.x += dx / d * step; c.g.position.z += dz / d * step;
-        const want = Math.atan2(dx, dz) + (t.rev ? Math.PI : 0);
+        const want = Math.atan2(dx, dz) + (t.rev ? Math.PI : 0), r0 = c.rot;
         let diff = want - c.rot; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        c.rot += diff * Math.min(1, dt * (t.rev ? 2.5 : 5)); c.g.rotation.y = c.rot;
+        c.rot += diff * Math.min(1, dt * (t.rev ? 2.5 : 5)); c.g.rotation.y = c.rot; dRot = c.rot - r0;
       }
+      c.g.rotation.order = 'YXZ';
+      animateCar(c.g, t.rev ? -step / dt : step / dt, dt, dRot);
       if (d < 0.2) {
         c.path.shift();
         if (!c.path.length) {
@@ -11601,11 +12071,14 @@ const post = { on: false, main: null, b1: null, b2: null, quad: null, cam: new T
       }`,
   });
   post.mats.final = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: null }, tBloom: { value: null }, tAO: { value: null }, tDepth: { value: null }, useAO: { value: 0 }, bloom: { value: 0.16 }, texel: { value: new THREE.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
-    fragmentShader: `uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tDepth; uniform float useAO; uniform float bloom; uniform vec2 texel; varying vec2 vUv;
+    uniforms: { tScene: { value: null }, tBloom: { value: null }, tAO: { value: null }, tDepth: { value: null }, useAO: { value: 0 }, bloom: { value: 0.16 }, texel: { value: new THREE.Vector2() }, time: { value: 0 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tDepth; uniform float useAO; uniform float bloom; uniform vec2 texel; uniform float time; varying vec2 vUv;
       float lin(float d){ return 2.0 * 0.05 * 200.0 / (200.05 - (2.0 * d - 1.0) * 199.95); }
+      float gh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        vec3 sc = texture2D(tScene, vUv).rgb;
+        // leichte Objektiv-Farbsäume an den Bildrändern (chromatische Aberration), wie bei echten Kameras
+        vec2 qd = vUv - 0.5; float ca = dot(qd, qd) * 0.0045;
+        vec3 sc = vec3(texture2D(tScene, vUv + qd * ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - qd * ca).b);
         if (useAO > 0.5) {
           sc *= mix(1.0, texture2D(tAO, vUv).r, 0.95);
           // Kantenlinien wie bei gemalten Kanten: Tiefensprünge dunkel (warmes Braun)
@@ -11619,11 +12092,14 @@ const post = { on: false, main: null, b1: null, b2: null, quad: null, cam: new T
         }
         vec3 c = sc + texture2D(tBloom, vUv).rgb * bloom;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = mix(vec3(l), c, 1.06);                // natürliche Farben
-        float tl = smoothstep(0.05, 0.9, l);      // ganz leichtes Filmlook-Toning
-        c *= mix(vec3(0.97, 1.0, 1.03), vec3(1.03, 1.0, 0.97), tl);
-        c = (c - 0.2) * 1.04 + 0.2;
-        vec2 q = vUv - 0.5; c *= 1.0 - smoothstep(0.35, 0.95, length(q) * 1.35) * 0.22; // weiche Vignette
+        c = mix(vec3(l), c, 0.95);                // zurückhaltende, natürliche Farben
+        float tl = smoothstep(0.05, 0.9, l);      // Filmlook: kühle Schatten, warme Lichter
+        c *= mix(vec3(0.95, 0.995, 1.04), vec3(1.04, 1.0, 0.95), tl);
+        c = c / (1.0 + max(c - 0.82, 0.0) * 0.35);  // weiche Lichter-Kompression (Highlights laufen nicht aus)
+        c = (c - 0.18) * 1.1 + 0.18;              // etwas mehr Kontrast in den Mitten
+        vec2 q = vUv - 0.5; c *= 1.0 - smoothstep(0.35, 0.95, length(q) * 1.35) * 0.26; // weiche Vignette
+        float gr = gh(vUv * vec2(1280.0, 720.0) + fract(time) * 91.7) - 0.5;
+        c += gr * 0.028 * (1.1 - l);              // feines Filmkorn, in Schatten stärker
         gl_FragColor = vec4(max(c, 0.0), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -11665,7 +12141,7 @@ function renderPost() {
   L.uniforms.tex.value = post.b1.texture; L.uniforms.dir.value.set(0, ty * 1.5); postPass(L, post.b2);
   L.uniforms.tex.value = post.b2.texture; L.uniforms.dir.value.set(tx * 2.5, 0); postPass(L, post.b1);
   L.uniforms.tex.value = post.b1.texture; L.uniforms.dir.value.set(0, ty * 2.5); postPass(L, post.b2);
-  const F = post.mats.final; F.uniforms.tScene.value = post.main.texture; F.uniforms.tBloom.value = post.b2.texture;
+  const F = post.mats.final; F.uniforms.tScene.value = post.main.texture; F.uniforms.tBloom.value = post.b2.texture; F.uniforms.time.value = performance.now() / 1000;
   F.uniforms.useAO.value = post.aoOn ? 1 : 0; F.uniforms.tAO.value = post.aoOn ? post.ao2.texture : post.b2.texture;
   F.uniforms.tDepth.value = post.aoOn ? post.main.depthTexture : post.b2.texture; F.uniforms.texel.value.set(1 / post.main.width, 1 / post.main.height);
   postPass(F, null);
@@ -11702,7 +12178,7 @@ window.game = { state, player, slots, boxes, customers, checkouts, workers, PROD
   takeLoan, repayLoan, startAd, startNewDay, refreshExpiry, isExpired, disposeSlot, renderComputer, statsHtml, flowMult, level,
   dropTool, pickTool, returnTool, toolState, rollWeather, toast, enterRegister, leaveRegister, scanNext,
   update, buyUpgrade, hire, fire, saveGame, readSave, findPath, openChange, units, build, toggleBuild, buildClick,
-  cityPeople, applyWeather, asphaltMat, cars, startDrag, endDrag, dragTick, posClick, drawPos, addItemToSlot, placeItemFrom, openPA, closePA, paTick, truckDeliver, truckQ, boxes, makePerson, mentionedProducts, paBoosted, rushTick, slotCap, updateTag, wallMounts, syncCams, pruneCameras, camSees, anyCamSees, addUnit, destroyUnit, cctvCams, cctvSel, cctvSwitch, cctvTick, drawSecBoard, cctvRT, secBoardCanvas, bump, theftEvent, renderer, scene,
+  cityPeople, applyWeather, asphaltMat, cars, startDrag, endDrag, dragTick, posClick, drawPos, addItemToSlot, placeItemFrom, openPA, closePA, paTick, truckDeliver, truckQ, boxes, makePerson, colliders, inBox, makeToolModel, hire, workers, openTasks, closeTasks, changePrice, tagOutdated, mentionedProducts, paBoosted, rushTick, slotCap, updateTag, wallMounts, syncCams, pruneCameras, camSees, anyCamSees, addUnit, destroyUnit, cctvCams, cctvSel, cctvSwitch, cctvTick, drawSecBoard, cctvRT, secBoardCanvas, bump, theftEvent, renderer, scene,
   FURN_SKINS, applySkin, buySkin, enterPaint, applyPaint, cycleSkin, paintTick, skinGroupOf, camera, ray, updateTarget, interactables, blockers, rackAllows, allowSummary, drawClipboard, storeHeldOnRack, openClip, findRackSlot,
   toggleDiscount, startPowerOut, endPowerOut, startLeak, repairLeak, spawnMouse, doInventory, complainBox, deliverOrdered, spawnStrayCart, grabCart,
   returnPushedCart, trainWorker, employeeOfMonth, strayCarts, mice, leaks, inspectors, Inspector, showSummary, nearExpiry, cartPushTick,
