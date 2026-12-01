@@ -2551,7 +2551,9 @@ const UNIT_PRICES = { shelf: 150, fridge: 250, checkout: 400, rack: 120, freezer
   locker: 120, coffeemaker: 300, snackmachine: 250, watercooler: 90, stafftable: 80, staffchair: 30, sofa: 220, mousetrap: 15,
   endcap: 110, dumpbin: 90, winerack: 160, drugshelf: 140, minifridge: 280, smallproduce: 80, tallfridge: 380,
   palm: 90, flowerbox: 60, bench: 70, aquarium: 400, fountain: 350, balloons: 25, standclock: 120, flag: 35,
-  xmastree: 120, pumpkins: 40, easter: 40, parasol: 60,
+  xmastree: 120, pumpkins: 40, easter: 40, parasol: 60, sanitizer: 40, firealarm: 55, bin: 30, mirror: 65,
+  fern: 25, cactus: 20, ficus: 55, bamboo: 45, orchid: 30, boxwood: 50, sunflowers: 28, olive: 85,
+  floorvase: 60, statue: 140, neonsign: 95, umbrellastand: 35, coatrack: 45, lantern: 50, worldglobe: 75, bookcase: 90,
   rackhalf: 70, rackdouble: 220, rackhigh: 260, coldrack: 480,
   ck_express: 500, ck_card: 450, ck_selfscan: 650, ck_bulk: 700, camera: 80,
   ceildown: 35, ceilpanel: 45, fluor: 40, ledstrip: 60, spots: 85, pendant: 110, globe: 130, chandelier: 260 };
@@ -2566,6 +2568,9 @@ const UNIT_NAMES = { shelf: 'Regal', fridge: 'Kühlregal', checkout: 'Kasse', ra
   endcap: 'Stirnregal', dumpbin: 'Wühltisch', winerack: 'Holzregal (Getränke)', drugshelf: 'Drogerieregal', minifridge: 'Getränkekühlschrank',
   smallproduce: 'Gemüsekiste (klein)', tallfridge: 'Hohes Kühlregal',
   palm: 'Große Palme', flowerbox: 'Blumenkübel', bench: 'Sitzbank', aquarium: 'Aquarium', fountain: 'Zimmerbrunnen', balloons: 'Luftballons',
+  fern: 'Farn', cactus: 'Kaktus', ficus: 'Gummibaum', bamboo: 'Bambus', orchid: 'Orchidee', boxwood: 'Buchsbaum-Kugeln', sunflowers: 'Sonnenblumen', olive: 'Olivenbaum',
+  floorvase: 'Bodenvase mit Zweigen', statue: 'Skulptur', neonsign: 'Leuchtschild „OPEN“', umbrellastand: 'Schirmständer', coatrack: 'Garderobe', lantern: 'Laterne', worldglobe: 'Globus', bookcase: 'Bücherregal (Deko)',
+  sanitizer: 'Desinfektionsspender', firealarm: 'Feuermelder-Säule', bin: 'Mülleimer', mirror: 'Panoramaspiegel (Standfuß)',
   standclock: 'Standuhr', flag: 'Werbefahne', xmastree: 'Weihnachtsbaum', pumpkins: 'Kürbis-Deko', easter: 'Osterdeko', parasol: 'Sonnenschirm',
   rackhalf: 'Kleines Lagerregal', rackdouble: 'Doppel-Lagerregal', rackhigh: 'Hochregal', coldrack: 'Kühl-Lagerregal',
   ck_express: 'Express-Kasse', ck_card: 'Kartenkasse', ck_selfscan: 'Selbstbedienungskasse', ck_bulk: 'Großeinkaufs-Kasse', camera: 'Überwachungskamera',
@@ -2580,6 +2585,9 @@ const UNIT_DIMS = { shelf: [UNIT_W, UNIT_D], fridge: [UNIT_W, UNIT_D], freezer: 
   locker: [0.6, 0.6], coffeemaker: [1.4, 0.65], snackmachine: [0.9, 0.8], watercooler: [0.45, 0.45], stafftable: [1.6, 0.9], staffchair: [0.5, 0.5], sofa: [2.2, 0.9], mousetrap: [0.3, 0.2],
   endcap: [1.3, 0.7], dumpbin: [1.4, 0.9], winerack: [2, 0.6], drugshelf: [2, 0.5], minifridge: [1.2, 0.75], smallproduce: [1.3, 1.0], tallfridge: [4, 0.8],
   palm: [0.9, 0.9], flowerbox: [1.2, 0.45], bench: [1.5, 0.55], aquarium: [1.3, 0.55], fountain: [1.0, 1.0], balloons: [0.5, 0.5],
+  sanitizer: [0.4, 0.4], firealarm: [0.4, 0.4], bin: [0.5, 0.5], mirror: [0.7, 0.5],
+  fern: [0.6, 0.6], cactus: [0.4, 0.4], ficus: [0.75, 0.75], bamboo: [0.55, 0.55], orchid: [0.3, 0.3], boxwood: [0.85, 0.45], sunflowers: [0.5, 0.5], olive: [0.8, 0.8],
+  floorvase: [0.45, 0.45], statue: [0.6, 0.6], neonsign: [0.95, 0.3], umbrellastand: [0.4, 0.4], coatrack: [0.5, 0.5], lantern: [0.4, 0.4], worldglobe: [0.5, 0.5], bookcase: [0.95, 0.45],
   standclock: [0.55, 0.4], flag: [0.5, 0.5], xmastree: [1.1, 1.1], pumpkins: [0.9, 0.7], easter: [0.8, 0.6], parasol: [0.6, 0.6],
   rackhalf: [2, 0.7], rackdouble: [4, 1.4], rackhigh: [4, 0.7], coldrack: [3, 0.9],
   ck_express: [1.0, 3.2], ck_card: [1.0, 3.2], ck_selfscan: [1.0, 3.2], ck_bulk: [1.0, 3.2], camera: [0.24, 0.24],
@@ -2615,8 +2623,130 @@ const OFFICE_RECTS = () => [{ minX: -18, maxX: -12.15, minZ: -6, maxZ: 2.3 }, ..
 const OFFICE_NO_BUILD = [{ minX: -13.6, maxX: -12, minZ: -0.4, maxZ: 2.2 }, { minX: -15.9, maxX: -14.3, minZ: 1.6, maxZ: 3.2 }]; // Türen
 const isCounter = u => u.kind === 'bakery' || u.kind === 'deli';  // Bedientheken
 const DECO_KINDS = new Set(['plant', 'lamp', 'decosign', 'palm', 'flowerbox', 'bench', 'aquarium', 'fountain', 'balloons', 'standclock',
-  'flag', 'xmastree', 'pumpkins', 'easter', 'parasol']);
+  'flag', 'xmastree', 'pumpkins', 'easter', 'parasol', 'sanitizer', 'firealarm', 'bin', 'mirror']);
+// Weitere Pflanzen & Deko (Kategorie „Pflanzen“ P und „Deko“ 4)
+const PLANT_EXTRA = ['fern', 'cactus', 'ficus', 'bamboo', 'orchid', 'boxwood', 'sunflowers', 'olive'];
+const DECO_EXTRA = ['floorvase', 'statue', 'neonsign', 'umbrellastand', 'coatrack', 'lantern', 'worldglobe', 'bookcase'];
+const DECO_EXTRA_KINDS = new Set([...PLANT_EXTRA, ...DECO_EXTRA]);
+PLANT_EXTRA.concat(DECO_EXTRA).forEach(k => DECO_KINDS.add(k));
 const isDeco = k => DECO_KINDS.has(k);
+let _dm = null;
+const decoMats = () => _dm ||= {
+  terra: new THREE.MeshStandardMaterial({ color: 0xb5651d, roughness: 0.85 }), soil: new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 1 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5 }), wood: new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.7 }),
+  bark: new THREE.MeshStandardMaterial({ color: 0x5c4630, roughness: 0.95 }), metal: new THREE.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.85, roughness: 0.3 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.85, roughness: 0.3 }), dark: new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.6 }),
+  stone: new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.8 }), black: new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.5 }),
+  leaf: [0x2e7d32, 0x3e9142, 0x1f6b2a, 0x4caf50].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })),
+  glossy: [0x1b5e20, 0x246b2c].map(c => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 0.6 })),
+  olive: [0x8fa46a, 0x7a9060, 0xa2b57d].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })),
+  cactus: new THREE.MeshStandardMaterial({ color: 0x3d8b55, roughness: 0.6 }), cactusL: new THREE.MeshStandardMaterial({ color: 0x66b383, roughness: 0.6 }),
+  bamboo: new THREE.MeshStandardMaterial({ color: 0x9bc44a, roughness: 0.45 }), pink: new THREE.MeshStandardMaterial({ color: 0xf48fb1, roughness: 0.5 }),
+  yellow: new THREE.MeshStandardMaterial({ color: 0xf6c90e, roughness: 0.5 }), brown: new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.7 }),
+  ceramic: new THREE.MeshStandardMaterial({ color: 0x2f5ea8, roughness: 0.22, metalness: 0.1 }),
+};
+/** Baut eine der neuen Pflanzen / Deko-Figuren (Modelle aus Kugeln, Zylindern & Kapseln). */
+function buildDecoExtra(unit, kind, grp, o) {
+  const D = decoMats(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); grp.add(m); return m; };
+  const rnd = (() => { let s = (unit.id + kind).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+  const leafGeo = new THREE.SphereGeometry(1, 8, 6).scale(0.05, 0.012, 0.13);
+  const leaf = (mat, x, y, z, ry, rx, sc = 1) => { const m = add(leafGeo, mat, x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(sc); return m; };
+  const pot = (r1, r2, h, mat = D.terra) => { add(new THREE.CylinderGeometry(r1, r2, h, 20), mat, 0, h / 2, 0); add(new THREE.TorusGeometry(r1, 0.02, 8, 24).rotateX(Math.PI / 2), mat, 0, h, 0); add(new THREE.CylinderGeometry(r1 - 0.02, r1 - 0.02, 0.02, 18), D.soil, 0, h - 0.01, 0); };
+  if (kind === 'fern') {
+    pot(0.2, 0.15, 0.3);
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.399, tilt = 0.9 + rnd() * 0.5, len = 0.55 + rnd() * 0.25, g = new THREE.Group(); g.position.set(0, 0.3, 0); g.rotation.set(0, a, 0);
+      const arm = new THREE.Group(); arm.rotation.x = tilt; g.add(arm);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, len, 5).translate(0, len / 2, 0), D.leaf[0]); arm.add(st);
+      for (let k = 1; k < 11; k++) for (const s of [-1, 1]) { const l = new THREE.Mesh(leafGeo, D.leaf[k % 4]); l.position.set(s * 0.025, k * len / 11, 0); l.rotation.set(0, 0, s * 1.1); l.scale.set(1.2, 1, 0.55 * (1.2 - k / 12)); arm.add(l); }
+      grp.add(g);
+    }
+  } else if (kind === 'cactus') {
+    pot(0.14, 0.11, 0.2);
+    add(new THREE.CapsuleGeometry(0.1, 0.34, 6, 14), D.cactus, 0, 0.45, 0);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(new THREE.BoxGeometry(0.012, 0.4, 0.012), D.cactusL, Math.cos(a) * 0.098, 0.45, Math.sin(a) * 0.098); }
+    for (const s of [-1, 1]) { const arm = add(new THREE.CapsuleGeometry(0.045, 0.16, 5, 10), D.cactus, s * 0.15, 0.48 + (s > 0 ? 0.06 : 0), 0); arm.rotation.z = 0; add(new THREE.CapsuleGeometry(0.04, 0.07, 5, 10), D.cactus, s * 0.17, 0.4, 0).rotation.z = Math.PI / 2; }
+    add(new THREE.SphereGeometry(0.035, 8, 6), D.pink, 0.02, 0.8, 0);
+  } else if (kind === 'ficus') {
+    pot(0.3, 0.23, 0.45, D.white);
+    add(new THREE.CylinderGeometry(0.035, 0.06, 1.1, 8), D.bark, 0, 1.0, 0);
+    for (let i = 0; i < 28; i++) { const a = rnd() * 6.283, r = 0.1 + rnd() * 0.5, y = 1.55 + rnd() * 0.85, m = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6).scale(0.09, 0.025, 0.2), D.glossy[i % 2]); m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); m.rotation.set(rnd() * 1.2, a, rnd()); grp.add(m); }
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 5), D.bark, 0.1, 1.7, 0).rotation.z = -0.5; add(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 5), D.bark, -0.1, 1.8, 0).rotation.z = 0.5;
+  } else if (kind === 'bamboo') {
+    pot(0.22, 0.19, 0.35, D.dark);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, r = 0.03 + (i % 3) * 0.05, h = 1.7 + rnd() * 0.7, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      add(new THREE.CylinderGeometry(0.014, 0.017, h, 8), D.bamboo, x, 0.3 + h / 2, z);
+      for (let n = 1; n < 6; n++) add(new THREE.TorusGeometry(0.017, 0.005, 5, 10).rotateX(Math.PI / 2), D.leaf[2], x, 0.3 + n * h / 6, z);
+      for (let l = 0; l < 4; l++) leaf(D.leaf[l], x + Math.cos(l * 1.6) * 0.06, 0.3 + h - 0.05 - l * 0.08, z + Math.sin(l * 1.6) * 0.06, l * 1.6, 0.3, 1.8);
+    }
+  } else if (kind === 'orchid') {
+    pot(0.1, 0.08, 0.14, D.white);
+    for (let i = 0; i < 4; i++) leaf(D.glossy[i % 2], Math.cos(i * 1.6) * 0.08, 0.2, Math.sin(i * 1.6) * 0.08, i * 1.6, 0.6, 1.3);
+    const st = add(new THREE.CylinderGeometry(0.004, 0.005, 0.5, 5), D.leaf[0], 0.04, 0.4, 0); st.rotation.z = -0.25;
+    for (let i = 0; i < 6; i++) { const t = i / 6, fx = 0.04 - 0.12 * t * 0.9 + 0.02, fy = 0.55 - t * 0.15, fl = add(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.25, 1), i % 2 ? D.white : D.pink, fx - 0.05 * t, fy, 0.03 + 0.01 * (i % 3)); fl.rotation.set(1.1, 0, i); add(new THREE.SphereGeometry(0.01, 6, 5), D.yellow, fx - 0.05 * t, fy, 0.045 + 0.01 * (i % 3)); }
+  } else if (kind === 'boxwood') {
+    box(0.8, 0.28, 0.36, 0, 0.14, 0, D.wood, o); box(0.74, 0.02, 0.3, 0, 0.275, 0, D.soil, o);
+    for (const [x, r] of [[-0.22, 0.2], [0.2, 0.17]]) { add(new THREE.CylinderGeometry(0.015, 0.02, 0.3, 6), D.bark, x, 0.42, 0); add(new THREE.SphereGeometry(r, 18, 14), D.leaf[2], x, 0.58 + r * 0.5, 0); for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, b = rnd() * 3.1; add(new THREE.SphereGeometry(0.035, 6, 5), D.leaf[i % 4], x + Math.sin(b) * Math.cos(a) * r, 0.58 + r * 0.5 + Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r); } }
+  } else if (kind === 'sunflowers') {
+    add(new THREE.CylinderGeometry(0.19, 0.15, 0.4, 16), D.metal, 0, 0.2, 0); add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), D.soil, 0, 0.39, 0);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, r = 0.03 + (i % 3) * 0.03, h = 0.8 + rnd() * 0.5, lean = 0.12 + rnd() * 0.15, st = new THREE.Group(); st.position.set(Math.cos(a) * r, 0.4, Math.sin(a) * r); st.rotation.set(Math.sin(a) * lean, 0, -Math.cos(a) * lean);
+      st.add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, h, 6).translate(0, h / 2, 0), D.leaf[0]));
+      const head = new THREE.Group(); head.position.set(0, h, 0.02); head.rotation.x = 1.2; st.add(head);
+      head.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 14), D.brown));
+      for (let p = 0; p < 14; p++) { const pa = p * 0.449; const pet = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4).scale(0.02, 0.006, 0.05), D.yellow); pet.position.set(Math.cos(pa) * 0.09, 0, Math.sin(pa) * 0.09); pet.rotation.y = -pa + Math.PI / 2; head.add(pet); }
+      for (let l = 0; l < 2; l++) { const lf = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4).scale(0.06, 0.01, 0.1), D.leaf[1]); lf.position.set(0.04 * (l ? 1 : -1), h * (0.35 + l * 0.2), 0); lf.rotation.z = 0.6 * (l ? -1 : 1); st.add(lf); }
+      grp.add(st);
+    }
+  } else if (kind === 'olive') {
+    pot(0.3, 0.22, 0.4);
+    const pts = [[0, 0.4, 0], [0.04, 0.8, 0.02], [-0.03, 1.2, -0.03], [0.03, 1.6, 0.02]];
+    for (let i = 0; i < 3; i++) { const [x0, y0, z0] = pts[i], [x1, y1, z1] = pts[i + 1]; const seg = add(new THREE.CylinderGeometry(0.03 - i * 0.006, 0.04 - i * 0.006, 0.43, 7), D.bark, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); seg.rotation.z = (x0 - x1) * 2; seg.rotation.x = (z1 - z0) * 2; }
+    for (let b = 0; b < 4; b++) { const a = b * 1.6; const br = add(new THREE.CylinderGeometry(0.01, 0.015, 0.5, 5), D.bark, Math.cos(a) * 0.17, 1.6, Math.sin(a) * 0.17); br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); }
+    for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, r = rnd() * 0.5, y = 1.5 + rnd() * 0.55; leaf(D.olive[i % 3], Math.cos(a) * r, y, Math.sin(a) * r, a, rnd() * 1.3, 1.4); }
+  } else if (kind === 'floorvase') {
+    const pts = [[0, 0], [0.13, 0.01], [0.17, 0.2], [0.12, 0.5], [0.08, 0.72], [0.12, 0.8], [0.0, 0.8]].map(([x, y]) => new THREE.Vector2(x, y));
+    add(new THREE.LatheGeometry(pts, 26), D.ceramic, 0, 0, 0); add(new THREE.TorusGeometry(0.115, 0.012, 6, 20).rotateX(Math.PI / 2), D.white, 0, 0.52, 0);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9, h = 0.7 + rnd() * 0.5, br = add(new THREE.CylinderGeometry(0.006, 0.008, h, 5), D.bark, Math.cos(a) * 0.02, 0.78 + h / 2 - 0.1, Math.sin(a) * 0.02); br.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+      for (let f = 0; f < 5; f++) { const t = 0.5 + f * 0.1; add(new THREE.SphereGeometry(0.03, 7, 5), f % 2 ? D.pink : D.white, Math.cos(a) * 0.02 - Math.cos(a) * 0.35 * h * t * 0.5 + (rnd() - 0.5) * 0.06, 0.78 + h * t, Math.sin(a) * 0.02 + Math.sin(a) * 0.35 * h * t * 0.5 + (rnd() - 0.5) * 0.06); } }
+  } else if (kind === 'statue') {
+    box(0.5, 0.12, 0.5, 0, 0.06, 0, D.stone, o); box(0.38, 0.9, 0.38, 0, 0.57, 0, D.stone, o); box(0.44, 0.06, 0.44, 0, 1.05, 0, D.stone, o);
+    add(new THREE.TorusKnotGeometry(0.17, 0.05, 90, 12), D.brass, 0, 1.33, 0);
+  } else if (kind === 'neonsign') {
+    const tex = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#0d0f14'; g.fillRect(0, 0, w, h); g.shadowColor = '#ff3da6'; g.shadowBlur = 18; g.strokeStyle = '#ff6fc0'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#ffd1ec'; g.font = 'bold 54px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OPEN', w / 2, h / 2 + 3); });
+    add(new THREE.BoxGeometry(0.9, 0.46, 0.04), D.black, 0, 1.0, 0); const face = add(new THREE.PlaneGeometry(0.86, 0.43), new THREE.MeshBasicMaterial({ map: tex }), 0, 1.0, 0.022);
+    for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.015, 0.015, 0.78, 8), D.metal, s * 0.34, 0.39, 0); add(new THREE.BoxGeometry(0.8, 0.03, 0.2), D.black, 0, 0.015, 0);
+  } else if (kind === 'umbrellastand') {
+    add(new THREE.CylinderGeometry(0.17, 0.14, 0.5, 18, 1, true), D.metal, 0, 0.25, 0); add(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 16), D.metal, 0, 0.01, 0);
+    add(new THREE.TorusGeometry(0.17, 0.012, 6, 24).rotateX(Math.PI / 2), D.brass, 0, 0.5, 0);
+    [[0xc0392b, 0.05, 0.04, 0.12], [0x2c3e50, -0.06, -0.02, -0.08], [0xf1c40f, 0.0, -0.07, 0.1], [0x27ae60, -0.05, 0.06, -0.12]].forEach(([c, x, z, tl], i) => {
+      const u = new THREE.Group(); u.position.set(x, 0.1, z); u.rotation.z = tl; u.add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.95, 5).translate(0, 0.45, 0), D.dark));
+      u.add(new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.28, 8).translate(0, 0.88, 0), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }))); grp.add(u);
+    });
+  } else if (kind === 'coatrack') {
+    add(new THREE.CylinderGeometry(0.02, 0.025, 1.75, 8), D.wood, 0, 0.9, 0);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, f = add(new THREE.BoxGeometry(0.3, 0.035, 0.05), D.wood, Math.cos(a) * 0.15, 0.02, Math.sin(a) * 0.15); f.rotation.y = -a; }
+    for (let i = 0; i < 6; i++) { const a = i * 1.047, h = add(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 5), D.brass, Math.cos(a) * 0.09, 1.65 - (i % 2) * 0.12, Math.sin(a) * 0.09); h.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); add(new THREE.SphereGeometry(0.014, 6, 5), D.brass, Math.cos(a) * 0.17, 1.72 - (i % 2) * 0.12, Math.sin(a) * 0.17); }
+    add(new THREE.CapsuleGeometry(0.1, 0.5, 5, 10).scale(1, 1, 0.55), new THREE.MeshStandardMaterial({ color: 0x34495e, roughness: 0.9 }), 0.17, 1.28, 0); add(new THREE.CapsuleGeometry(0.09, 0.42, 5, 10).scale(1, 1, 0.55), new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.9 }), -0.15, 1.34, 0.05);
+  } else if (kind === 'lantern') {
+    add(new THREE.CylinderGeometry(0.1, 0.12, 0.05, 6), D.dark, 0, 0.025, 0); add(new THREE.CylinderGeometry(0.075, 0.075, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffa94d, emissiveIntensity: 1.6, roughness: 0.4, transparent: true, opacity: 0.92 }), 0, 0.2, 0);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; add(new THREE.BoxGeometry(0.012, 0.34, 0.012), D.dark, Math.cos(a) * 0.075, 0.2, Math.sin(a) * 0.075); }
+    add(new THREE.ConeGeometry(0.115, 0.1, 6), D.dark, 0, 0.42, 0); add(new THREE.TorusGeometry(0.05, 0.007, 6, 14), D.dark, 0, 0.5, 0);
+    for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 5), D.dark, s * 0.15, 0.45, 0);
+    add(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 5).rotateZ(Math.PI / 2), D.dark, 0, 0.9, 0);
+  } else if (kind === 'worldglobe') {
+    const tex = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#2b6cb0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5aa05a'; let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 22; i++) { g.beginPath(); g.ellipse(r() * w, 20 + r() * (h - 40), 8 + r() * 26, 6 + r() * 14, r() * 3, 0, 7); g.fill(); } g.fillStyle = '#eef6ff'; g.fillRect(0, 0, w, 8); g.fillRect(0, h - 8, w, 8); });
+    for (let i = 0; i < 3; i++) { const a = i * 2.094, l = add(new THREE.CylinderGeometry(0.015, 0.02, 0.8, 6), D.wood, Math.cos(a) * 0.13, 0.4, Math.sin(a) * 0.13); l.rotation.set(Math.sin(a) * 0.17, 0, -Math.cos(a) * 0.17); }
+    const gl = add(new THREE.SphereGeometry(0.22, 26, 18), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }), 0, 1.05, 0); gl.rotation.z = 0.41; gl.rotation.y = 0.8;
+    const ring = add(new THREE.TorusGeometry(0.245, 0.01, 8, 40), D.brass, 0, 1.05, 0); ring.rotation.y = Math.PI / 2; ring.rotation.z = 0.41;
+  } else if (kind === 'bookcase') {
+    box(0.9, 1.5, 0.03, 0, 0.75, -0.18, D.wood, o); for (const x of [-0.435, 0.435]) box(0.03, 1.5, 0.4, x, 0.75, 0, D.wood, o);
+    for (const y of [0.02, 0.5, 0.98, 1.48]) box(0.9, 0.03, 0.4, 0, y, 0, D.wood, o);
+    const cols = [0xc0392b, 0x2c3e50, 0x27ae60, 0xf39c12, 0x8e44ad, 0x16a085, 0xd35400, 0x2980b9, 0xecf0f1];
+    for (let row = 0; row < 3; row++) { let x = -0.4; while (x < 0.38) { const w = 0.03 + rnd() * 0.035, h = 0.28 + rnd() * 0.14; if (rnd() < 0.08) { x += 0.1; continue; } const bk = add(new THREE.BoxGeometry(w, h, 0.22), new THREE.MeshStandardMaterial({ color: cols[(rnd() * cols.length) | 0], roughness: 0.7 }), x + w / 2, 0.035 + row * 0.48 + h / 2 + 0.01, -0.03); if (rnd() < 0.12) bk.rotation.z = 0.12; x += w + 0.004; } }
+  }
+}
 // Fächer je Bauteil: lx/ly = Position, lz = Tiefenversatz, back = Rückseite, w/d = Fachgröße, capMax = max. Stück
 const LEVELS_TALL = [0.15, 0.7, 1.25, 1.8];
 const grid = (levels, xs, extra = {}) => levels.flatMap(ly => xs.map(lx => ({ lx, ly, ...extra })));
@@ -3096,6 +3226,36 @@ function buildSpecialUnit(unit, kind, o) {
       const bl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.3 })); bl.scale.y = 1.2; bl.position.set(x, h + 0.15, z); grp.add(bl);
       bl.userData = { ph: i, y: h + 0.15 }; unit.balloons.push(bl);
     });
+  } else if (DECO_EXTRA_KINDS.has(kind)) {
+    buildDecoExtra(unit, kind, grp, o);
+  } else if (kind === 'sanitizer') {
+    // Desinfektionsspender: Standsäule mit Fuß, Spender, Pumpkopf, Auffangschale und Schild
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.8, roughness: 0.3 }), wh = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.55 });
+    box(0.32, 0.05, 0.32, 0, 0.025, 0, M.dark, o); box(0.06, 1.0, 0.06, 0, 0.55, 0, steel, o); box(0.2, 0.3, 0.14, 0, 1.18, 0, wh, o);
+    box(0.04, 0.05, 0.1, 0, 1.28, 0.07, steel, o); box(0.14, 0.012, 0.1, 0, 1.09, 0.08, M.dark, o);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.12), new THREE.MeshBasicMaterial({ map: canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#e8f6ff'; g.fillRect(0, 0, w, h); g.fillStyle = '#0b5cad'; g.font = 'bold 24px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Hände', w / 2, 22); g.fillText('desinfizieren', w / 2, 46); }) }));
+    sg.position.set(0, 1.42, 0.075); grp.add(sg);
+  } else if (kind === 'firealarm') {
+    // Feuermelder-Säule: rote Säule mit Druckknopf unter Glasklappe, Sirene und Schild
+    const red = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45 });
+    box(0.34, 0.05, 0.34, 0, 0.025, 0, M.dark, o); box(0.2, 1.3, 0.2, 0, 0.7, 0, red, o);
+    box(0.12, 0.12, 0.03, 0, 1.15, 0.115, M.glass, o); box(0.05, 0.05, 0.02, 0, 1.15, 0.11, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }), o);
+    const sir = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.4 })); sir.position.set(0, 1.4, 0); grp.add(sir);
+    const fs = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ map: canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#c0392b'; g.font = 'bold 30px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FEUER', w / 2, h / 2 + 2); }) }));
+    fs.position.set(0, 0.95, 0.103); grp.add(fs);
+  } else if (kind === 'bin') {
+    // Mülleimer: grüne Tonne mit Deckel, Einwurfklappe und Aschenbecher-Griff
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.7, 18), new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.55 })); cyl.position.y = 0.35; grp.add(cyl);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.05, 18), M.dark); lid.position.y = 0.72; grp.add(lid);
+    box(0.16, 0.035, 0.02, 0, 0.58, 0.215, new THREE.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.8, roughness: 0.3 }), o);   // Griffmulde
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.07, 14), M.dark); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.746; grp.add(hole);
+  } else if (kind === 'mirror') {
+    // Panoramaspiegel auf Standfuß: Kugelspiegel mit rotem Rand – zeigt „um die Ecke“
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.8, roughness: 0.3 });
+    box(0.5, 0.05, 0.5, 0, 0.025, 0, M.dark, o); box(0.05, 1.8, 0.05, 0, 0.95, 0, steel, o);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdfe6ec, metalness: 1, roughness: 0.06 }));
+    m.rotation.x = Math.PI / 2; m.position.set(0, 1.95, 0.05); grp.add(m);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 28), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.5 })); r.position.copy(m.position); grp.add(r);
   } else if (kind === 'standclock') {
     box(0.5, 1.9, 0.35, 0, 0.95, 0, UM.woodDark, o);
     box(0.4, 0.8, 0.02, 0, 0.7, 0.18, M.glass, o);
@@ -3590,7 +3750,7 @@ function bakeStatic(root, protect = new Set()) {
   const _bn = new THREE.Matrix3(), _bv = new THREE.Vector3();      // (lokal: bakeStatic läuft schon beim Laden, bevor spätere const-Variablen existieren)
   const inter = new Set(interactables), buckets = new Map(), done = [];
   const walk = (o, parentMat) => {
-    o.updateMatrix(); const mat = new THREE.Matrix4().multiplyMatrices(parentMat, o.matrix);
+    o.updateMatrix(); const mat = o === root ? new THREE.Matrix4() : new THREE.Matrix4().multiplyMatrices(parentMat, o.matrix);   // Wurzel = Ursprung (ihre eigene Position zählt nicht)
     if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) {
       const mt = o.material, g = o.geometry, ok = !protect.has(o) && !inter.has(o) && o.visible && !Array.isArray(mt) && mt && !mt.transparent && mt.visible !== false
         && !o.isInstancedMesh && o.renderOrder === 0 && o.frustumCulled && g.attributes.position && g.attributes.normal
@@ -3942,6 +4102,22 @@ function buildColdRoom() {
     // Stretchfolie um die Paletten-Stellplätze (schwach transparent) – Kartons wirken „frisch geliefert“
     const wrapM = new THREE.MeshStandardMaterial({ color: 0xdff3ff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false });
     for (const x of [11.0]) for (const dz of [0.8, 1.8, 2.8]) bb(0.88, 0.02, 0.62, x, 0.18, LZ + dz, wrapM);
+  }
+  { // Verkaufsraum-Details (immer): Lüftungsgitter, Sprinkler, Kabelkanal, Notausgangsschild, Panoramaspiegel, Desinfektionsspender, Feuermelder, Mülleimer
+    const bb = coldStruct.box, SXm = storeMaxX(), steel = new THREE.MeshStandardMaterial({ color: 0xb9c0c7, metalness: 0.8, roughness: 0.3 });
+    const grill = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.6 }), dk = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.7 });
+    for (let x = -6; x <= SXm - 3; x += 6) for (const z of [-7, 0, 7]) {                     // Lüftungsgitter in der Decke
+      bb(0.7, 0.025, 0.7, x, WH - 0.01, z, grill); for (let i = -2; i <= 2; i++) bb(0.6, 0.012, 0.025, x, WH - 0.028, z + i * 0.12, dk);
+    }
+    for (let x = -9; x <= SXm - 1; x += 4) for (const z of [-10.5, -3.5, 3.5, 10.5]) {       // Sprinklerköpfe
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.07, 8), steel); h.position.set(x, WH - 0.04, z); coldStruct.add(h);
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 12), steel); d.position.set(x, WH - 0.085, z); coldStruct.add(d);
+    }
+    bb(SXm + 11, 0.12, 0.3, (SXm - 12) / 2, WH - 0.1, -13.3, new THREE.MeshStandardMaterial({ color: 0x8a9199, metalness: 0.5, roughness: 0.5 }));   // Kabelkanal an der Rückwand
+    const exitTex = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#0b7a3b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 40px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AUSGANG', w * 0.46, h / 2 + 2); g.beginPath(); g.moveTo(w - 36, h / 2 - 16); g.lineTo(w - 14, h / 2); g.lineTo(w - 36, h / 2 + 16); g.closePath(); g.fill(); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), new THREE.MeshBasicMaterial({ map: exitTex })); sign.position.set(2.6, WH - 0.4, 13.55); sign.rotation.y = Math.PI; coldStruct.add(sign);
+    bb(0.62, 0.24, 0.05, 2.6, WH - 0.4, 13.6, dk);
+    // (Desinfektionsspender, Feuermelder, Mülleimer und Panoramaspiegel sind jetzt Bauteile in der Kategorie Deko)
   }
   if (!state.upgrades.coldroom) return;
   const b = coldStruct.box, T = 0.15, zf = COLD_BOUNDS.maxZ + T / 2;
@@ -6782,7 +6958,9 @@ const topWishes = (n = 8) => Object.entries(state.wishes || {}).filter(([, c]) =
 //  Deko: macht den Laden gemütlicher
 // ---------------------------------------------------------------------
 const DECO_VALUE = { plant: 1, lamp: 1.2, decosign: 0.8, floorwood: 0.3, carpet: 0.3, floormarble: 0.4, floortile: 0.2, floorcheck: 0.2,
-  palm: 1.5, flowerbox: 1.1, bench: 0.9, aquarium: 2.2, fountain: 2, balloons: 0.7, standclock: 1, flag: 0.6,
+  palm: 1.5, flowerbox: 1.1, bench: 0.9, aquarium: 2.2, fountain: 2, balloons: 0.7, standclock: 1, flag: 0.6, sanitizer: 0.5, firealarm: 0.4, bin: 0.4, mirror: 0.5,
+  fern: 0.8, cactus: 0.7, ficus: 1.3, bamboo: 1.1, orchid: 0.9, boxwood: 1.0, sunflowers: 0.9, olive: 1.6,
+  floorvase: 1.0, statue: 1.5, neonsign: 1.2, umbrellastand: 0.5, coatrack: 0.6, lantern: 0.8, worldglobe: 1.0, bookcase: 1.1,
   xmastree: 1, pumpkins: 0.6, easter: 0.6, parasol: 0.6 };
 // Saison-Deko wirkt in ihrer Jahreszeit dreimal so stark
 const DECO_SEASON = { xmastree: 'winter', pumpkins: 'autumn', easter: 'spring', parasol: 'summer' };
@@ -9399,6 +9577,7 @@ addEventListener('keydown', e => {
     else if (e.code === 'KeyX' || e.code === 'Delete') sellUnit();
     else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) { if (!build.moving && !e.repeat) selectCategory(+e.code.slice(-1) - 1); }
     else if (e.code === 'KeyL') { if (!build.moving && !e.repeat) selectCategory(9); }   // 10. Rubrik: Deckenlampen
+    else if (e.code === 'KeyP') { if (!build.moving && !e.repeat) selectCategory(10); }  // 11. Rubrik: Pflanzen
     else if (/^(Digit|Numpad)0$/.test(e.code)) { if (!build.moving && !e.repeat) { if (build.paint) deselectBuild(); else enterPaint(); } }
     else if (e.code === 'ArrowUp' && e.shiftKey) selectInCat(-1);
     else if (e.code === 'ArrowDown' && e.shiftKey) selectInCat(1);
@@ -9711,14 +9890,15 @@ const BUILD_CATS = [
   { name: 'Regale', icon: '🗄', items: ['shelf', 'half', 'tall', 'gondola', 'endcap', 'drinks', 'winerack', 'drugshelf', 'produce', 'smallproduce', 'promo', 'dumpbin', 'impulse'] },
   { name: 'Kühlung', icon: '❄', items: ['fridge', 'tallfridge', 'minifridge', 'chest', 'freezer'] },
   { name: 'Kassen & Theken', icon: '🧾', items: ['checkout', 'ck_express', 'ck_card', 'ck_bulk', 'ck_selfscan', 'bakery', 'deli'] },
-  { name: 'Deko', icon: '🪴', items: ['plant', 'palm', 'flowerbox', 'lamp', 'decosign', 'bench', 'balloons', 'flag', 'standclock', 'aquarium', 'fountain',
-    'xmastree', 'pumpkins', 'easter', 'parasol'] },
+  { name: 'Deko', icon: '🖼', items: ['lamp', 'decosign', 'bench', 'balloons', 'flag', 'standclock', 'aquarium', 'fountain',
+    'xmastree', 'pumpkins', 'easter', 'parasol', 'sanitizer', 'firealarm', 'bin', 'mirror', ...DECO_EXTRA] },
   { name: 'Service & Technik', icon: '♻', items: ['hvac', 'deposit', 'camera'] },
   { name: 'Lager', icon: '📦', items: ['rack', 'rackhalf', 'rackdouble', 'rackhigh', 'coldrack', 'baler', 'mousetrap'] },
   { name: 'Wände', icon: '🧱', items: ['wall', 'wallshort', 'glasswall', 'railing', 'pillar'] },
   { name: 'Bodenbeläge', icon: '🟫', items: ['floorwood', 'floortile', 'carpet', 'floormarble', 'floorcheck'] },
   { name: 'Mitarbeiterraum', icon: '☕', items: ['coffeemaker', 'staffchair', 'stafftable', 'locker', 'sofa', 'snackmachine', 'watercooler'] },
   { name: 'Deckenlampen', icon: '💡', items: ['ceildown', 'ceilpanel', 'fluor', 'ledstrip', 'spots', 'pendant', 'globe', 'chandelier'] },   // Taste L
+  { name: 'Pflanzen', icon: '🌿', items: ['plant', 'palm', 'flowerbox', ...PLANT_EXTRA] },                                         // Taste P
 ];
 const BUILD_CATALOG = BUILD_CATS.flatMap(c => c ? c.items : []);
 const UNIT_DESC = {
@@ -9750,6 +9930,26 @@ const UNIT_DESC = {
   fountain: 'Plätschernder Zimmerbrunnen – sorgt für Wohlfühl-Atmosphäre.',
   balloons: 'Bunte Luftballons – günstig und fröhlich.',
   standclock: 'Elegante Standuhr – zeigt die echte Spielzeit.',
+  fern: 'Üppiger Farn im Terrakottatopf – bringt frisches Grün.',
+  cactus: 'Kleiner Kaktus mit Blüte – pflegeleicht und putzig.',
+  ficus: 'Hoher Gummibaum mit glänzenden Blättern – füllt leere Ecken.',
+  bamboo: 'Bambus im dunklen Topf – edel und aufrecht.',
+  orchid: 'Zarte Orchidee mit rosa-weißen Blüten – ein Hingucker an der Kasse.',
+  boxwood: 'Zwei geschnittene Buchsbaum-Kugeln im Holzkasten – gepflegter Eindruck.',
+  sunflowers: 'Sonnenblumen im Metalleimer – Sommerlaune.',
+  olive: 'Olivenbaum mit silbrigem Laub – mediterran und teuer.',
+  floorvase: 'Große blaue Bodenvase mit Blütenzweigen.',
+  statue: 'Skulptur aus Messing auf Steinsockel – Kunst im Markt.',
+  neonsign: 'Leuchtschild „OPEN“ zum Hinstellen.',
+  umbrellastand: 'Schirmständer mit bunten Regenschirmen – praktisch bei Regen.',
+  coatrack: 'Standgarderobe mit zwei Jacken.',
+  lantern: 'Warm leuchtende Laterne zum Hinstellen (Deko, kein Strom).',
+  worldglobe: 'Globus auf Holzgestell mit Messingring.',
+  bookcase: 'Niedriges Bücherregal mit bunten Büchern – nur Deko, nicht bestückbar.',
+  sanitizer: 'Desinfektionsspender mit Schild – sieht gepflegt aus, wirkt wie Deko.',
+  firealarm: 'Feuermelder-Säule mit Glasklappe und Sirene – sieht sicher und professionell aus.',
+  bin: 'Mülleimer mit Deckel – ein sauberer Laden wirkt gleich ordentlicher.',
+  mirror: 'Panoramaspiegel auf Standfuß – zeigt dir, was hinter dem Regal los ist.',
   flag: 'Werbefahne „ANGEBOTE“ – macht den Laden bunter.',
   xmastree: 'Weihnachtsbaum mit Kugeln – wirkt im ❄️ Winter dreimal so stark, sonst nur halb.',
   pumpkins: 'Kürbisse & Herbstlaub – wirkt im 🍂 Herbst dreimal so stark.',
@@ -10033,7 +10233,7 @@ function updateBuildPanel() {
     : `${units.filter(u => hasSlots(u.kind) || isDeco(u.kind) || u.kind === 'deposit').length} Möbel · ${checkouts().length} Kassen · ${units.filter(u => isWallKind(u.kind)).length} Wände · ${units.filter(u => isFloorKind(u.kind)).length} Böden`;
   const sk = selKind(), sl = sk ? unitLock(sk) : null;
   const tabs = BUILD_CATS.map((c, i) => c
-    ? `<div class="ct${!build.none && i === build.cat ? ' sel' : ''}" title="${c.name}"><span class="k">${i < 9 ? i + 1 : 'L'}</span>${c.icon}</div>`
+    ? `<div class="ct${!build.none && i === build.cat ? ' sel' : ''}" title="${c.name}"><span class="k">${i < 9 ? i + 1 : i === 9 ? 'L' : 'P'}</span>${c.icon}</div>`
     : `<div class="ct empty" title="noch frei"><span class="k">${i + 1}</span>–</div>`).join('')
     + `<div class="ct${build.paint ? ' sel' : ''}" title="Designs"><span class="k">0</span>🎨</div>`;
   if (build.paint) {
@@ -10451,7 +10651,9 @@ const STAFF_LVL = { stocker: 2, cashier: 2, cleaner: 3, technician: 4, guard: 5,
 const BUILD_LVL = { shelf: 1, rack: 1, half: 1, tall: 2, drinks: 2, produce: 2, checkout: 3, gondola: 3, promo: 3, impulse: 3, fridge: 4, freezer: 5, chest: 5,
   plant: 1, decosign: 1, lamp: 2, deposit: 2, bakery: 4, deli: 5,
   rackhalf: 1, rackdouble: 3, rackhigh: 4, coldrack: 5, ck_express: 3, ck_card: 4, ck_bulk: 5, ck_selfscan: 6,
-  palm: 2, flowerbox: 1, bench: 1, aquarium: 5, fountain: 4, balloons: 1, standclock: 3, flag: 1, xmastree: 2, pumpkins: 2, easter: 2, parasol: 2,
+  palm: 2, flowerbox: 1, bench: 1, aquarium: 5, fountain: 4, balloons: 1, standclock: 3, flag: 1, xmastree: 2, pumpkins: 2, easter: 2, parasol: 2, sanitizer: 1, firealarm: 1, bin: 1, mirror: 2,
+  fern: 1, cactus: 1, ficus: 2, bamboo: 2, orchid: 2, boxwood: 3, sunflowers: 1, olive: 4,
+  floorvase: 2, statue: 5, neonsign: 3, umbrellastand: 1, coatrack: 2, lantern: 2, worldglobe: 3, bookcase: 3,
   ceildown: 1, ceilpanel: 1, fluor: 1, ledstrip: 2, spots: 2, pendant: 3, globe: 4, chandelier: 6,
   camera: 3, baler: 4, hvac: 1, mousetrap: 1, smallproduce: 1, endcap: 2, dumpbin: 2, winerack: 3, drugshelf: 3, minifridge: 4, tallfridge: 5, locker: 2, coffeemaker: 2, snackmachine: 3, watercooler: 2, stafftable: 2, staffchair: 2, sofa: 3, wall: 1, wallshort: 1, glasswall: 2, railing: 1, pillar: 2, floorwood: 1, floortile: 1, carpet: 1, floormarble: 3, floorcheck: 2 };
 const SUPPLIERS = [
@@ -10843,6 +11045,18 @@ function buildParking() {
     plane(10, 19.6, s * 23, 22.5 + 1.6, asph);
     for (const x of [12.8, 16, 19.2, 22.4]) { plane(0.12, 4.5, s * x, 25, line, -0.009); if (x <= 16) plane(0.12, 4.5, s * x, 29.6, line, -0.009); }
   }
+  // Details: P-Schilder auf Masten, Fahrtrichtungspfeile, Radstopper-Reihe an den Stellplätzen vorn, Behindertenparkplatz-Markierung
+  const blue = new THREE.MeshStandardMaterial({ color: 0x1f5fbf, roughness: 0.5 }), pole = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.7, roughness: 0.35 });
+  const pTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 96px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', w / 2, h / 2 + 6); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); });
+  for (const x of [-19, 19]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.8, 8), pole); m.position.set(x, 1.4, 23.2); parkStruct.group.add(m);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.04), [blue, blue, blue, blue, new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.5 }), blue]); s.position.set(x, 2.6, 23.2); parkStruct.group.add(s);
+  }
+  const arrowTex = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e8e8'; g.fillRect(24, 50, 16, 70); g.beginPath(); g.moveTo(6, 52); g.lineTo(32, 6); g.lineTo(58, 52); g.closePath(); g.fill(); });
+  const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const [x, z] of [[-8, 22.2], [8, 22.2], [-16, 22.2], [16, 22.2]]) { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.4), arrowMat); a.rotation.x = -Math.PI / 2; a.rotation.z = Math.PI; a.position.set(x, -0.008, z); parkStruct.group.add(a); }
+  const hc = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.arc(w * 0.42, h * 0.2, 10, 0, 7); g.fill(); g.fillRect(w * 0.38, h * 0.3, 8, 36); g.fillRect(w * 0.38, h * 0.5, 34, 7); g.lineWidth = 8; g.strokeStyle = '#fff'; g.beginPath(); g.arc(w * 0.46, h * 0.62, 24, 0.4, 3.9); g.stroke(); });
+  const hcm = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: hc, polygonOffset: true, polygonOffsetFactor: -2 })); hcm.rotation.x = -Math.PI / 2; hcm.position.set(-4.8, -0.007, 25.4); parkStruct.group.add(hcm);
 }
 let carSpawnT = 0;
 function updateCars(dt) {
