@@ -1129,7 +1129,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd3ff);
 scene.fog = new THREE.Fog(0x9fd3ff, 55, 175);
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 200);   // etwas größere Nahebene = mehr Tiefenpräzision
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
@@ -12152,8 +12152,9 @@ function rebuildPost() {
   renderer.getDrawingBufferSize(post.v);
   const w = Math.max(2, post.v.x), h = Math.max(2, post.v.y), opt = { type: THREE.HalfFloatType, depthBuffer: false };
   post.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: settings.quality === 'high' ? 4 : 0 });
+  // 24-Bit-Tiefenpuffer: three nutzt für Render-Ziele sonst nur 16 Bit – das ließ nah beieinanderliegende Flächen (Regalrückseiten, Wände, Böden) flackern (Z-Fighting)
+  post.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
   if (post.aoOn) {
-    post.main.depthTexture = new THREE.DepthTexture(w, h);
     const ao = { depthBuffer: false };
     post.ao1 = new THREE.WebGLRenderTarget(w >> 1, h >> 1, ao); post.ao2 = new THREE.WebGLRenderTarget(w >> 1, h >> 1, ao);
   }
