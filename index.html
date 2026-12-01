@@ -411,7 +411,7 @@ function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter;   // trilinear + stärkere Anisotropie: ruhiger bei schrägem Blick & Distanz
   return t;
 }
 
@@ -1119,8 +1119,8 @@ THREE.ShaderChunk.color_fragment += `
 `;
 THREE.ShaderChunk.map_fragment += `
 #if defined( STANDARD ) || defined( PHYSICAL )
-{ float br = pNoise(vWPos * vec3(1.3, 1.3, 1.3)) * 0.6 + pNoise(vWPos * vec3(7.0, 7.0, 7.0)) * 0.4;
-  diffuseColor.rgb *= mix(0.95, 1.05, br); }   // dezente Materialvariation (Verschmutzung, Alterung)
+{ float br = pNoise(vWPos * vec3(0.9, 0.9, 0.9)) * 0.7 + pNoise(vWPos * vec3(2.6, 2.6, 2.6)) * 0.3;
+  diffuseColor.rgb *= mix(0.965, 1.035, br); }   // dezente, großflächige Materialvariation (kein feines Flimmern)
 #endif
 `;
 let postDirty = true; // Nachbearbeitung (Bloom/Farbgrading) muss neu aufgebaut werden
@@ -1762,7 +1762,7 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
       for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(40,40,40,0.55)'; g.beginPath(); g.ellipse(rn() * w, rn() * h, 3 + rn() * 5, 1.5, rn() * 3.14, 0, 7); g.fill(); }
     });
     leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.repeat.set(3, 2);
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: leafTex, bumpMap: leafTex, bumpScale: 2.2 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: leafTex, bumpMap: leafTex, bumpScale: 0.9 });
     window.__windU = window.__windU || { value: 0 };
     crownMat.onBeforeCompile = sh => {                       // Wind: Baumkronen wiegen sich leicht (höher = stärker)
       sh.uniforms.uWind = window.__windU;
@@ -1987,6 +1987,30 @@ function updatePigeons(dt) {
     else p.h.rotation.x = Math.max(0, Math.sin(performance.now() / 150 + p.ph)) * 0.8;   // pickt
   }
 }
+// Personen weichen einander aus: wer sich zu nah kommt (Kunden, Personal, Kontrolleure), wird sanft auseinandergeschoben – nie in ein Möbel hinein
+let sepGrid = new Map();
+function separatePeople(dt) {
+  const list = [...customers, ...workers, ...(typeof inspectors !== 'undefined' ? inspectors : [])].filter(w => w.group && w.group.visible !== false);
+  if (list.length < 2) return;
+  const CS = 0.7, R = 0.6, key = (i, j) => i * 73856 + j * 19349;
+  sepGrid.clear();
+  for (const w of list) { const p = w.group.position, k = key(Math.floor(p.x / CS), Math.floor(p.z / CS)); let a = sepGrid.get(k); if (!a) sepGrid.set(k, a = []); a.push(w); }
+  const free = (x, z) => !colliders.some(c => c.minX < 1e5 && inBox(c, x, z, 0.12));
+  const kk = Math.min(1, dt * 9);
+  for (const w of list) {
+    const p = w.group.position, ci = Math.floor(p.x / CS), cj = Math.floor(p.z / CS);
+    let px = 0, pz = 0;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const a = sepGrid.get(key(ci + i, cj + j)); if (!a) continue;
+      for (const o of a) {
+        if (o === w) continue;
+        const q = o.group.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
+        if (d < R) { const m = d < 0.01 ? 0.01 : d, push = (R - m) * 0.85; px += (dx / m) * push; pz += (dz / m) * push; if (d < 0.01) { px += (Math.random() - 0.5) * 0.02; pz += (Math.random() - 0.5) * 0.02; } }
+      }
+    }
+    if (px || pz) { const nx = p.x + px * kk, nz = p.z + pz * kk; if (free(nx, nz)) { p.x = nx; p.z = nz; } else if (free(nx, p.z)) p.x = nx; else if (free(p.x, nz)) p.z = nz; }
+  }
+}
 // Distanz-Culling: Möbel (samt Ware) weit vom Spieler werden gar nicht erst gezeichnet – spart Draw-Calls und Schattenbild
 let cullT = 0, taskKey = '';
 function cullTick(dt) {
@@ -2080,6 +2104,7 @@ function updateTruck(dt = 0.016) {
 }
 function updateCity(dt) {
   if (!streetDetail) makeStreetDetails();
+  separatePeople(dt);
   cullTick(dt);
   updateTruck(dt); updateFlags(performance.now() / 1000);
   updatePigeons(dt);
@@ -3116,14 +3141,15 @@ function addHeader(grp, text, bg, w, y, z) {
 }
 /** Regal-Korpus: Rückwand, Seiten, Böden, Sockel (für Halbes, Hohes und Getränkeregal). */
 function shelfBody(unit, o, W, D, H, levels, backMat = M.shelfBack, middle = true) {
-  const back = box(W, H, 0.05, 0, H / 2, -D / 2 + 0.025, backMat, o);
+  // Rückwand ragt 2,5 cm nach hinten über Seiten/Böden hinaus (vorher lagen die Rückflächen exakt in einer Ebene → Flackern/Z-Fighting)
+  const back = box(W, H, 0.05, 0, H / 2, -D / 2, backMat, o);
   back.userData = { type: 'blocker' }; blockers.push(back); unit.blockers.push(back);
   box(0.05, H, D, -W / 2 + 0.025, H / 2, 0, M.shelf, o);
   box(0.05, H, D, W / 2 - 0.025, H / 2, 0, M.shelf, o);
   if (middle) box(0.05, H, D, 0, H / 2, 0, M.shelf, o);
   for (const ly of levels) box(W, 0.04, D, 0, ly - 0.02, 0, M.shelf, o);
   box(W, 0.04, D, 0, H, 0, M.shelf, o);
-  box(W, 0.13, 0.04, 0, 0.065, D / 2 - 0.02, backMat, o);
+  box(W, 0.13, 0.04, 0, 0.065, D / 2 - 0.01, backMat, o);                                  // Sockelblende steht 1 cm vor
 }
 function buildSpecialUnit(unit, kind, o) {
   const grp = unit.group;
@@ -3145,7 +3171,7 @@ function buildSpecialUnit(unit, kind, o) {
     for (const x of [-W / 2 + 0.025, 0, W / 2 - 0.025]) box(0.05, H, D, x, H / 2, 0, M.shelf, o);
     for (const ly of LEVELS) box(W, 0.04, D, 0, ly - 0.02, 0, M.shelf, o);
     box(W, 0.04, D, 0, H, 0, M.shelf, o);
-    for (const z of [D / 2 - 0.02, -D / 2 + 0.02]) box(W, 0.13, 0.04, 0, 0.065, z, M.shelfBack, o);
+    for (const z of [D / 2 - 0.01, -D / 2 + 0.01]) box(W, 0.13, 0.04, 0, 0.065, z, M.shelfBack, o);
     box(W, 0.2, 0.06, 0, H + 0.12, 0, M.stripe, o);
   } else if (kind === 'produce') {
     // Holzstand mit zwei schrägen Kistenreihen und „FRISCH“-Schild
@@ -3666,7 +3692,7 @@ function addUnit(cx, cz, theta, kind, id) {
     // neue Regaltypen (siehe buildSpecialUnit)
   } else if (kind === 'shelf') {
     const H = 2.0;
-    const back = box(W, H, 0.05, 0, H / 2, -D / 2 + 0.025, M.shelfBack, o);
+    const back = box(W, H, 0.05, 0, H / 2, -D / 2, M.shelfBack, o);                        // ragt 2,5 cm nach hinten vor: keine deckungsgleichen Rückflächen mehr (Flackern)
     back.userData = { type: 'blocker' }; blockers.push(back); unit.blockers.push(back);
     box(0.05, H, D, -W / 2 + 0.025, H / 2, 0, M.shelf, o);
     box(0.05, H, D, W / 2 - 0.025, H / 2, 0, M.shelf, o);
@@ -3678,7 +3704,7 @@ function addUnit(cx, cz, theta, kind, id) {
     }
     for (const ux of [-W / 2 + 0.025, 0, W / 2 - 0.025]) for (const uy of [0.35, 1.0, 1.65]) box(0.03, 0.03, 0.01, ux, uy, D / 2 + 0.003, lampMetal, o); // Schraubenköpfe an den Säulen
     box(W, 0.04, D, 0, H, 0, M.shelf, o);
-    box(W, 0.13, 0.04, 0, 0.065, D / 2 - 0.02, M.shelfBack, o);
+    box(W, 0.13, 0.04, 0, 0.065, D / 2 - 0.01, M.shelfBack, o);
     box(W, 0.22, 0.05, 0, H + 0.13, D / 2 - 0.05, M.stripe, o);
   } else if (isRackKind(kind)) {
     buildRackInto(unit);
@@ -5959,7 +5985,6 @@ function fabricMat(color, kind) {
     // feines Gewebe + Knitterfalten (helle/dunkle Doppellinien = Grat und Tal), nahtlos wiederholbar
     const t = canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { g.fillStyle = ((x + y) / 4) % 2 ? '#8c8c8c' : '#747474'; g.fillRect(x, y, 4, 4); }
       let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 26; i++) {
         const x0 = rnd() * w, y0 = rnd() * h, len = 30 + rnd() * 70, a = -0.9 + rnd() * 0.5 + (i % 3 === 0 ? 1.6 : 0), lw = 2 + rnd() * 4;
@@ -5971,7 +5996,7 @@ function fabricMat(color, kind) {
     });
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
   })();
-  m = new THREE.MeshStandardMaterial({ map: tex, roughness: kind === 'denim' ? 0.85 : 0.9, bumpMap: weaveBump, bumpScale: kind === 'knit' ? 2.2 : kind === 'denim' ? 1.6 : 1.8 });
+  m = new THREE.MeshStandardMaterial({ map: tex, roughness: kind === 'denim' ? 0.85 : 0.9, bumpMap: weaveBump, bumpScale: kind === 'knit' ? 1.2 : kind === 'denim' ? 0.8 : 0.9 });   // sanftere Faltenstruktur (kein feines Gewebe-Rauschen)
   fabricCache.set(key, m); return m;
 }
 /** Gliedmaße als Drehkörper (Oberkante bei y = 0, nach unten länger): runde Enden, sich verjüngend, mit Muskel-Wölbung an bulgeAt. */
@@ -6050,6 +6075,12 @@ const cheekMat = new THREE.MeshBasicMaterial({ color: 0xf08a8a, transparent: tru
  * Baut eine Figur. opts: shirt, hood, cap (Mitarbeiter), hair ('short'|'long'|'bun'|'bald'),
  * grey (graue Haare), glasses, kid (Kind), scale.
  */
+/** Tiefe (z) der Kopfoberfläche an Position (x, y) in Figurenkoordinaten – gleiche Formel wie G.head (Ellipsoid + Kieferverformung). */
+function headZ(x, y) {
+  const Y = y - 1.58, t = clamp(-Y / 0.13, 0, 1), k = 1 - 0.13 * t * t, x0 = x / k;
+  const q = 1 - (x0 / (0.118 * 0.9)) ** 2 - (Y / (0.118 * 1.12)) ** 2;
+  return 0.118 * Math.sqrt(Math.max(q, 0.02)) * (1 - 0.06 * t * t) + t * t * 0.01;
+}
 function makePerson(opts = {}) {
   const group = new THREE.Group();
   const shirt = fabricMat(opts.shirt ?? pick(SHIRTS), opts.shirt !== undefined ? 'plain' : pick(['plain', 'plain', 'plain', 'stripe', 'check', 'knit']));
@@ -6100,11 +6131,15 @@ function makePerson(opts = {}) {
   const neck = new THREE.Mesh(G.neck, skinMat); neck.position.y = 1.46;
   // Nase als echte Form: Rücken (Kapsel), Spitze, zwei Nasenflügel; dazu Brauenwulst und Wangenknochen aus Haut-Ellipsoiden
   const nose = new THREE.Group(); nose.scale.set(noseS, noseS, noseS); nose.position.set(0, 1.5665 * (1 - noseS), 0.1245 * (1 - noseS));   // skaliert um die Nasenspitze
-  { const nb = new THREE.Mesh(G.noseB ??= new THREE.CapsuleGeometry(0.0062, 0.034, 4, 8), skinMat); nb.position.set(0, 1.582, 0.1135); nb.rotation.x = -0.46; nose.add(nb);
-    const nt = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), skinMat); nt.scale.set(0.0125, 0.011, 0.014); nt.position.set(0, 1.5665, 0.1245); nose.add(nt);
-    for (const s of [-1, 1]) { const nw = new THREE.Mesh(G.noseT, skinMat); nw.scale.set(0.0072, 0.0085, 0.0085); nw.position.set(s * 0.0102, 1.5645, 0.1185); nose.add(nw);
-      const brow = new THREE.Mesh(G.noseT, skinMat); brow.scale.set(0.028, 0.0075, 0.016); brow.position.set(s * 0.04, 1.6155, 0.1); brow.rotation.z = s * -0.12; nose.add(brow);
-      const cb = new THREE.Mesh(G.noseT, skinMat); cb.scale.set(0.017, 0.014, 0.013); cb.position.set(s * 0.058, 1.568, 0.089); nose.add(cb); } }
+  { // alle Merkmale sitzen auf der tatsächlichen (verformten) Kopfoberfläche: headZ() liefert deren Tiefe an jeder Stelle → nichts schwebt oder steckt im Kopf
+    const zt = headZ(0, 1.598) + 0.002, zp = headZ(0, 1.5665) + 0.0125, ang = Math.atan2(zp - zt, 0.0315);
+    const nb = new THREE.Mesh(G.noseB ??= new THREE.CapsuleGeometry(0.0062, 0.034, 4, 8), skinMat); nb.position.set(0, 1.582, (zt + zp) / 2 - 0.001); nb.rotation.x = -ang; nose.add(nb);
+    const nt = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), skinMat); nt.scale.set(0.0125, 0.011, 0.0135); nt.position.set(0, 1.5665, zp - 0.001); nose.add(nt);
+    for (const s of [-1, 1]) {
+      const nw = new THREE.Mesh(G.noseT, skinMat); nw.scale.set(0.0072, 0.0085, 0.0085); nw.position.set(s * 0.0102, 1.5645, headZ(s * 0.0102, 1.5645) + 0.0025); nose.add(nw);
+      const brow = new THREE.Mesh(G.noseT, skinMat); brow.scale.set(0.028, 0.0075, 0.016); brow.position.set(s * 0.04, 1.6155, headZ(s * 0.04, 1.6155) - 0.003); brow.rotation.z = s * -0.12; nose.add(brow);
+      const cb = new THREE.Mesh(G.noseT, skinMat); cb.scale.set(0.017, 0.014, 0.013); cb.position.set(s * 0.058, 1.568, headZ(s * 0.058, 1.568) - 0.006); nose.add(cb);
+    } }
   const irisMat = irisPick;
   const mkEye = x => {                                    // Auge: weiße Lederhaut, farbige Iris, Pupille, Glanzpunkt
     const e = new THREE.Mesh(G.eye, eyeWhiteMat); e.position.set(x, 1.6, 0.104);
@@ -6115,10 +6150,10 @@ function makePerson(opts = {}) {
   };
   const e1 = mkEye(-0.04), e2 = mkEye(0.04);
   const lipMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(skinMat.color).lerp(new THREE.Color(0xa83e3e), 0.55), roughness: 0.4 });
-  const lipU = new THREE.Mesh(G.lip, lipMat); lipU.position.set(0, 1.549, 0.109);
-  const lipL = new THREE.Mesh(G.lip, lipMat); lipL.position.set(0, 1.537, 0.108); lipL.scale.set(1.05, 1.15, 1);
+  const lipU = new THREE.Mesh(G.lip, lipMat); lipU.position.set(0, 1.549, headZ(0, 1.549) - 0.0045);
+  const lipL = new THREE.Mesh(G.lip, lipMat); lipL.position.set(0, 1.537, headZ(0, 1.537) - 0.0045); lipL.scale.set(1.05, 1.15, 1);
   lipU.scale.y *= lipFull; lipL.scale.y *= lipFull;                                       // volle oder schmale Lippen
-  const mouthCorners = [-1, 1].map(s => { const c = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), lipMat); c.scale.set(0.0055, 0.0045, 0.004); c.position.set(s * 0.0158, 1.5435, 0.1085); c.userData.side = s; group.add(c); return c; });
+  const mouthCorners = [-1, 1].map(s => { const c = new THREE.Mesh(G.noseT ??= new THREE.SphereGeometry(1, 10, 8), lipMat); c.scale.set(0.0055, 0.0045, 0.004); c.position.set(s * 0.0158, 1.5435, headZ(s * 0.0158, 1.5435) - 0.0025); c.userData.side = s; group.add(c); return c; });
   lipU.userData.sx = lipU.scale.x; lipL.userData.sx = lipL.scale.x;
   const nostrils = [-1, 1].map(s => { const n = new THREE.Mesh(G.nostril, eyeMat); n.position.set(s * 0.0075, 1.563, 0.123); return n; });
   for (const e of [e1, e2]) { const lid = new THREE.Mesh(G.lid, skinMat); lid.position.set(0, 0.0012, 0.0016); lid.rotation.x = 0.35; e.add(lid); }   // Oberlider
@@ -12099,7 +12134,7 @@ const post = { on: false, main: null, b1: null, b2: null, quad: null, cam: new T
         c = (c - 0.18) * 1.1 + 0.18;              // etwas mehr Kontrast in den Mitten
         vec2 q = vUv - 0.5; c *= 1.0 - smoothstep(0.35, 0.95, length(q) * 1.35) * 0.26; // weiche Vignette
         float gr = gh(vUv * vec2(1280.0, 720.0) + fract(time) * 91.7) - 0.5;
-        c += gr * 0.028 * (1.1 - l);              // feines Filmkorn, in Schatten stärker
+        c += gr * 0.009 * (1.1 - l);              // sehr feines Filmkorn (kaum sichtbar)
         gl_FragColor = vec4(max(c, 0.0), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
