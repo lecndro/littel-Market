@@ -302,8 +302,8 @@
       <li>Hol dir die Kartons aus der <b>Lieferzone im Lagerraum</b> (Tür „LAGER“ hinten rechts). Überzählige Kartons kannst du in die <b>Hochregale</b> stellen.</li>
       <li>Räume die Ware in die <b>Regale</b> ein. Kühlware gehört ins <b>Kühlregal</b>.</li>
       <li>Öffne den Laden am <b>Schild beim Eingang</b>.</li>
-      <li>Kassiere die Kunden an der <b>Kasse</b> (vorne links) ab und gib bei Barzahlung das richtige <b>Wechselgeld</b>.</li>
-      <li>Am <b>Computer an der Kasse</b>: Ware bestellen, Preise festlegen, den Laden ausbauen und Personal einstellen.</li>
+      <li>Kassiere die Kunden an der <b>Kasse</b> (vorne links) ab: Bei Barzahlung klickst du das <b>Wechselgeld</b> in der offenen Schublade an, bei Kartenzahlung tippst du den <b>Betrag</b> am Monitor ein.</li>
+      <li>Am <b>Computer im Büro</b> (Tür „BÜRO“ links): Ware bestellen, Preise festlegen, den Laden ausbauen und Personal einstellen.</li>
       <li>Jeder Kunde gibt eine <b>Bewertung</b> ⭐ ab. Gute Bewertungen verbessern deinen Ruf – dann kommen mehr Kunden.</li>
       <li>Kunden machen <b>Dreck</b>: Papier, Dosen und Scherben fegst du mit dem <b>Besen</b>, Pfützen und Flecken wischst du mit dem <b>Wischmopp</b>. Beides steht am <b>Putzwagen</b> links neben dem Eingang (E nehmen, Linksklick putzen, danach mit E wieder an den Putzwagen stellen – Q legt es nur auf den Boden). Eine Reinigungskraft hilft.</li>
       <li>Vorsicht, <b>Diebe!</b> Manche Kunden stecken Ware ein und laufen ohne zu zahlen zum Ausgang. Lauf hin und halte sie mit <b>E</b> fest, bevor sie draußen sind. Aber Achtung: Ehrliche Kunden verdächtigen ärgert sie. Kameras (ab Level 3 im Baumodus, nur an Wänden), Alarmschranke und ein Ladendetektiv helfen.</li>
@@ -3244,6 +3244,12 @@ const CK_TYPES = {
   ck_selfscan: { name: 'Selbstbedienungskasse', cap: 'SELBST-SCAN', color: '#8e44ad', scan: 1, self: true, cardOnly: true, maxItems: 8 },
   ck_bulk:     { name: 'Großeinkaufs-Kasse', cap: 'GROSSEINKAUF', color: '#c0392b', scan: 0.55, minItems: 4 },
 };
+// Gespiegelte Version jedes Kassentyps: Kassierer und Kundenschlange tauschen die Seite
+for (const [k, v] of Object.entries(CK_TYPES)) {
+  const m = k + '_m';
+  CK_TYPES[m] = { ...v, name: v.name + ' (gespiegelt)', mirror: true, base: k };
+  UNIT_PRICES[m] = UNIT_PRICES[k]; UNIT_DIMS[m] = UNIT_DIMS[k]; UNIT_NAMES[m] = CK_TYPES[m].name;
+}
 const isCk = k => !!CK_TYPES[k];
 const ckT = ck => CK_TYPES[ck.kind] || CK_TYPES.checkout;
 // Alle Lagerregal-Typen: Breite, Tiefe, Höhe, Böden, Plätze pro Boden
@@ -3261,8 +3267,8 @@ const AWAY = { minX: 1e6, maxX: 1e6, minZ: 1e6, maxZ: 1e6, obb: null };
 
 /** Dreht einen lokalen Vektor (lx, lz) um theta (wie rotation.y in three.js). */
 const rot = (lx, lz, th) => ({ x: lx * Math.cos(th) + lz * Math.sin(th), z: -lx * Math.sin(th) + lz * Math.cos(th) });
-const localToWorld = (u, lx, lz) => { const r = rot(lx, lz, u.theta); return { x: u.x + r.x, z: u.z + r.z }; };
-const dirAngle = (u, lx, lz) => { const r = rot(lx, lz, u.theta); return Math.atan2(r.x, r.z); };
+const localToWorld = (u, lx, lz) => { const r = rot(u.mir ? -lx : lx, lz, u.theta); return { x: u.x + r.x, z: u.z + r.z }; };
+const dirAngle = (u, lx, lz) => { const r = rot(u.mir ? -lx : lx, lz, u.theta); return Math.atan2(r.x, r.z); };
 const isRightAngle = th => Math.abs(th / (Math.PI / 2) - Math.round(th / (Math.PI / 2))) < 1e-4;
 function rectToWorld(x, z, theta, r) {
   const pts = [[r[0], r[2]], [r[1], r[2]], [r[0], r[3]], [r[1], r[3]]].map(([a, b]) => { const p = rot(a, b, theta); return [x + p.x, z + p.z]; });
@@ -3307,7 +3313,7 @@ function footprint(x, z, theta, kind = 'shelf') {
 const CK_ZONES = [[-1.7, -0.5, -1.6, 1.6], [0.5, 1.7, -0.2, 3.7]];
 // Theke: hinten Platz fürs Personal, vorne für die wartenden Kunden
 const COUNTER_ZONES = [[-1.5, 1.5, -1.6, -0.5], [-1.5, 1.5, 0.5, 2.5]];
-const reservedZones = (x, z, theta, kind) => isCk(kind) ? (CK_TYPES[kind].self ? [CK_ZONES[1]] : CK_ZONES).map(r => rectToWorld(x, z, theta, r))
+const reservedZones = (x, z, theta, kind) => isCk(kind) ? (CK_TYPES[kind].self ? [CK_ZONES[1]] : CK_ZONES).map(r => rectToWorld(x, z, theta, CK_TYPES[kind].mirror ? [-r[1], -r[0], r[2], r[3]] : r))
   : kind === 'bakery' || kind === 'deli' ? COUNTER_ZONES.map(r => rectToWorld(x, z, theta, r))
   : kind === 'deposit' ? [rectToWorld(x, z, theta, [-0.5, 0.5, 0.35, 1.3])] : [];
 /** Setzt Position/Drehung eines Regals und rechnet die Fach-Daten (für Kunden & Personal) neu. */
@@ -4069,99 +4075,123 @@ function addUnit(cx, cz, theta, kind, id) {
     buildRackInto(unit);
   } else if (isCk(kind)) {
     unit.queue = []; unit.current = null; unit.inter = [];
-    const counter = box(1.0, 0.92, 3.2, 0, 0.46, 0, M.counter, o);
-    counter.userData = { type: 'blocker' }; blockers.push(counter); unit.blockers.push(counter);
-    box(1.06, 0.04, 3.26, 0, 0.94, 0, M.counterTop, o);
-    // Verkleidung: Edelstahlkante, Blechfelder mit Fugen, Rammschutz und dunkler Sockel
-    for (const x of [-0.532, 0.532]) { box(0.016, 0.05, 3.28, x, 0.938, 0, steelMat, o); box(0.045, 0.05, 3.24, Math.sign(x) * 0.52, 0.66, 0, gasketMat, o); box(0.012, 0.11, 3.2, Math.sign(x) * 0.505, 0.055, 0, gasketMat, o); }
-    for (const z of [-1.632, 1.632]) { box(1.07, 0.05, 0.016, 0, 0.938, z, steelMat, o); box(1.04, 0.05, 0.045, 0, 0.66, Math.sign(z) * 1.62, gasketMat, o); box(1.0, 0.11, 0.012, 0, 0.055, Math.sign(z) * 1.605, gasketMat, o); }
-    for (const x of [-0.506, 0.506]) for (let i = 0; i < 4; i++) box(0.012, 0.47, 0.74, x, 0.37, -1.17 + i * 0.78, steelMat, o);
-    for (const x of [-0.52, 0.52]) for (const z of [-1.62, 1.62]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.94, 12), steelMat); post.position.set(x, 0.47, z); grp.add(post); }   // runde Eckprofile
-    box(0.55, 0.02, 1.7, 0.1, 0.965, 0.65, beltRubber, o);                                  // Gummiband mit Rillen
-    for (const z of [-0.2, 1.5]) { const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.58, 14).rotateZ(Math.PI / 2), lampMetal); rl.position.set(0.1, 0.968, z); grp.add(rl); }   // Umlenkrollen
-    for (const x of [-0.2, 0.4]) box(0.02, 0.035, 1.78, x, 0.975, 0.65, lampMetal, o);        // Seitenschienen
-    box(0.04, 0.12, 0.05, 0.1, 1.0, 0.0, lampBlack, o);                                       // Trennstab für Kundenwaren (Warentrenner)
-    // Kassenterminal (anklickbar: Kasse bedienen)
-    if (CK_TYPES[kind].self) {
-      const term = box(0.4, 0.16, 0.45, -0.25, 1.04, -0.75, M.dark, o);
-      const termScr = box(0.05, 0.22, 0.3, -0.35, 1.2, -0.75, registerMat, o);
-      for (const m of [term, termScr]) { m.userData = { type: 'register', ck: unit }; interactables.push(m); unit.inter.push(m); }
-    } else {
-      // Kassen-Touchscreen auf der Kassiererseite: hier werden Artikel gescannt und das Wechselgeld eingegeben (Zielen + Linksklick)
-      // Der Bildschirm steht auf der anderen Seite des Bandes (Kundenseite), dahinter der Scanner davor – die Ware wird über den Scanner gezogen
-      const base = box(0.3, 0.03, 0.42, 0.4, 0.965, -0.55, M.dark, o);
-      const neck = box(0.06, 0.34, 0.08, 0.42, 1.14, -0.55, M.dark, o);
-      const tilt = new THREE.Group(); tilt.position.set(0.43, 1.45, -0.55); tilt.rotation.z = -0.3; grp.add(tilt);
-      const bez = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.98), M.dark); tilt.add(bez);
-      if (!buildingPreview) { // grünes Scanfeld, erscheint beim Ziehen
-        unit.scanHint = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.4, depthWrite: false }));
-        unit.scanHint.position.set(0.08, 0.99, -0.3); unit.scanHint.visible = false; grp.add(unit.scanHint);
+    const CT = CK_TYPES[kind], K = ckMats();
+    unit.mir = !!CT.mirror;
+    const cyl = (r, h, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 14), mat); m.position.set(x, y, z); grp.add(m); return m; };
+    const clickable = (m, data) => { m.userData = data; interactables.push(m); unit.inter.push(m); };
+    // Scanfeld (gleiche Lage bei beiden Bauarten, siehe dragTick): Edelstahlplatte mit Glasfenster und rotem Laser
+    const scanPlate = () => {
+      box(0.5, 0.016, 0.44, 0.08, 0.948, -0.32, steelMat, o);
+      box(0.32, 0.006, 0.3, 0.08, 0.958, -0.3, scannerMat, o);
+      box(0.26, 0.002, 0.008, 0.08, 0.962, -0.3, laserMat, o);
+    };
+    if (!CT.self) {
+      // ---------- Bandkasse: Warenband → Scanfeld → Fangbecken ----------
+      // Unterbau: Standfuß unterm Band, Scannerschrank, offenes Fach unterm Fangbecken
+      box(0.56, 0.84, 0.82, 0.08, 0.42, 0.62, K.body, o);
+      const core = box(0.92, 0.9, 0.5, 0, 0.45, -0.32, K.body, o);
+      core.userData = { type: 'blocker' }; blockers.push(core); unit.blockers.push(core);
+      for (const z of [-1.58, -0.6]) box(0.92, 0.84, 0.05, 0, 0.42, z, K.body, o);
+      box(0.05, 0.84, 0.98, 0.43, 0.42, -1.09, K.body, o);
+      for (const y of [0.08, 0.44]) box(0.88, 0.03, 0.94, -0.02, y, -1.09, K.top, o);
+      box(0.6, 0.05, 0.86, 0.08, 0.025, 0.62, K.trim, o); box(0.96, 0.05, 1.55, 0, 0.025, -0.83, K.trim, o);   // Sockelblenden
+      // Warenband von einem Ende zum Scanfeld
+      box(0.68, 0.1, 1.72, 0.08, 0.89, 0.76, K.body, o);
+      box(0.56, 0.02, 1.66, 0.08, 0.95, 0.73, beltRubber, o);
+      for (const z of [-0.1, 1.56]) { const rl = cyl(0.022, 0.56, 0.08, 0.94, z, lampMetal); rl.rotation.z = Math.PI / 2; }
+      for (const x of [-0.235, 0.395]) {
+        box(0.045, 0.05, 1.72, x, 0.965, 0.76, K.trim, o);
+        for (const y of [0.865, 0.89, 0.915]) box(0.008, 0.008, 1.72, x + Math.sign(x - 0.08) * 0.026, y, 0.76, steelMat, o);   // Rillenprofil
+        box(0.012, 0.012, 1.7, x, 0.996, 0.76, steelMat, o);                                                     // Führungsschiene
       }
-      let screenMat;
-      if (buildingPreview) screenMat = new THREE.MeshBasicMaterial({ color: 0x14344d });
+      box(0.7, 0.13, 0.05, 0.08, 0.925, 1.63, steelMat, o);                                                      // silberne Endkappe
+      box(0.5, 0.03, 0.035, 0.08, 0.975, 1.34, K.top, o);                                                        // Warentrenner auf dem Band
+      // Kassenplatz in der Mitte
+      box(0.96, 0.05, 0.5, 0, 0.92, -0.32, K.top, o);
+      scanPlate();
+      // Fangbecken: abgesenkte Edelstahlwanne mit hohem Rand und Trennbügel
+      box(0.98, 0.03, 1.08, 0, 0.865, -1.1, K.basin, o);
+      for (const x of [-0.49, 0.49]) { box(0.04, 0.17, 1.1, x, 0.935, -1.1, K.trim, o); box(0.05, 0.014, 1.12, x, 1.025, -1.1, steelMat, o); }
+      box(1.02, 0.17, 0.04, 0, 0.935, -1.64, K.trim, o); box(1.03, 0.014, 0.05, 0, 1.025, -1.64, steelMat, o);
+      const bar = box(0.025, 0.04, 0.72, 0.02, 0.9, -1.24, steelMat, o); bar.rotation.y = 0.16;
+      // Kassierertisch seitlich (wie ein kleiner Schreibtisch an der Kasse)
+      box(0.3, 0.7, 0.5, -0.5, 0.35, 0.62, K.body, o); box(0.4, 0.04, 0.64, -0.52, 0.72, 0.62, K.top, o);
+      // Plexischeibe zur Kundenseite
+      box(0.012, 0.46, 0.6, 0.47, 1.23, 0.2, M.fridgeGlass, o);
+      for (const z of [-0.08, 0.48]) box(0.022, 0.5, 0.022, 0.47, 1.23, z, steelMat, o);
+      // Touchscreen auf Standfuß: hier wird kassiert (Zielen + Linksklick)
+      const base = box(0.2, 0.025, 0.24, 0.42, 0.958, -0.52, M.dark, o);
+      const neck = box(0.05, 0.3, 0.07, 0.45, 1.1, -0.52, M.dark, o);
+      const tilt = new THREE.Group(); tilt.position.set(0.39, 1.55, -0.55); tilt.rotation.z = -0.3; grp.add(tilt);
+      const bez = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.76, 1.18), M.dark); tilt.add(bez);
+      if (!buildingPreview) { // grünes Scanfeld, erscheint beim Ziehen
+        unit.scanHint = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.4, depthWrite: false }));
+        unit.scanHint.position.set(0.08, 0.97, -0.3); unit.scanHint.visible = false; grp.add(unit.scanHint);
+      }
+      let posMat;
+      if (buildingPreview) posMat = new THREE.MeshBasicMaterial({ color: 0xdfe3e6 });
       else {
         unit.posCanvas = document.createElement('canvas'); unit.posCanvas.width = POS_W; unit.posCanvas.height = POS_H;
         unit.posTex = new THREE.CanvasTexture(unit.posCanvas); unit.posTex.colorSpace = THREE.SRGBColorSpace; unit.posTex.anisotropy = 8;
-        screenMat = new THREE.MeshBasicMaterial({ map: unit.posTex });
+        posMat = new THREE.MeshBasicMaterial({ map: unit.posTex, color: 0xbdbdbd });   // leicht gedimmt, sonst überstrahlt das Weiß
       }
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5625), screenMat); scr.rotation.y = -Math.PI / 2; scr.position.x = -0.027; tilt.add(scr);
-      unit.posScreen = scr;
-      for (const m of [base, neck, bez]) { m.userData = { type: 'register', ck: unit }; interactables.push(m); unit.inter.push(m); }
-      scr.userData = { type: 'posScreen', ck: unit }; interactables.push(scr); unit.inter.push(scr);
-    }
-    // Scanner mit rotem Laser
-    box(0.32, 0.02, 0.3, 0.08, 0.955, -0.3, scannerMat, o);
-    box(0.26, 0.004, 0.012, 0.08, 0.968, -0.3, laserMat, o);
-    box(0.32, 0.18, 0.03, 0.08, 1.04, -0.46, M.dark, o);
-    // Packbereich
-    box(0.5, 0.012, 0.6, 0.12, 0.948, -1.05, bagTrayMat, o);
-    // Zubehör: Bondrucker mit Papierstreifen, Tütenständer mit Plastiktüten, Desinfektionsspender, Kartenleser-Kabel
-    box(0.2, 0.11, 0.17, -0.38, 0.99, 0.35, lampBlack, o); box(0.17, 0.004, 0.06, -0.38, 1.05, 0.31, lampWhite, o);
-    box(0.02, 0.2, 0.012, -0.38, 1.15, 0.35, lampWhite, o);
-    for (const z of [-1.28, -0.84]) box(0.02, 0.42, 0.02, 0.36, 1.15, z, lampMetal, o);
-    box(0.02, 0.02, 0.46, 0.36, 1.36, -1.06, lampMetal, o);
-    for (let i = 0; i < 6; i++) box(0.004, 0.24, 0.1, 0.36, 1.24, -1.25 + i * 0.07, new THREE.MeshStandardMaterial({ color: 0xf4f6f6, transparent: true, opacity: 0.8, roughness: 0.3 }), o);
-    { const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), lampWhite); bot.position.set(-0.42, 1.03, -1.2); grp.add(bot);
-      const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6), lampMetal); pump.position.set(-0.42, 1.13, -1.2); grp.add(pump);
-      box(0.05, 0.012, 0.012, -0.405, 1.16, -1.2, lampMetal, o); }
-    box(0.012, 0.012, 0.3, 0.42, 0.955, 0.15, lampBlack, o);
-    // Registrierkasse (Aufbau wie klassische Kasse): Geldschublade unten, Tastenfeld schräg, Bediener-Display, Bon aus dem Schlitz, Kartenterminal – siehe buildRegisterBody
-    buildRegisterBody(unit, grp, o, buildingPreview);
-    // Kundendisplay mit Summe
-    box(0.04, 0.5, 0.04, 0.45, 1.19, -0.3, M.frame, o);
-    unit.dispCanvas = document.createElement('canvas'); unit.dispCanvas.width = 256; unit.dispCanvas.height = 96;
-    unit.dispTex = new THREE.CanvasTexture(unit.dispCanvas); unit.dispTex.colorSpace = THREE.SRGBColorSpace;
-    const disp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.34), [new THREE.MeshBasicMaterial({ map: unit.dispTex }), M.dark, M.dark, M.dark, M.dark, M.dark]);
-    disp.position.set(0.47, 1.52, -0.3); grp.add(disp);
-    drawCkDisplay(unit, 'Willkommen!', '');
-    // Kassennummer
-    const CT = CK_TYPES[kind];
-    const num = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.42), new THREE.MeshBasicMaterial({ map: canvasTex(140, 84, (g, w, h) => {
-      g.fillStyle = CT.color; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'bold 44px "Segoe UI", sans-serif'; g.fillText(String(unit.id === 'K1' ? 1 : units.filter(u => isCk(u.kind)).length + 1), w / 2, CT.cap ? 30 : 42);
-      if (CT.cap) { g.font = 'bold 15px "Segoe UI", sans-serif'; g.fillText(CT.cap, w / 2, 66); }
-    }), side: THREE.DoubleSide }));
-    num.position.set(0, 2.2, -1.5); num.rotation.y = Math.PI / 2; grp.add(num);
-    box(0.03, 1.25, 0.03, 0, 1.6, -1.5, M.frame, o);
-    // Farbstreifen an der Vorderseite je Kassentyp
-    if (kind !== 'checkout') box(0.02, 0.1, 3.1, 0.51, 0.7, 0, new THREE.MeshStandardMaterial({ color: new THREE.Color(CT.color), emissive: new THREE.Color(CT.color), emissiveIntensity: 0.25 }), o);
-    if (kind === 'ck_bulk') box(0.3, 0.02, 1.7, -0.3, 0.965, 0.65, M.belt, o);              // zweites Band
-    if (CT.self) {
-      // SB-Kasse: großer Touchscreen am Band + Statuslicht auf dem Mast (grün frei · gelb besetzt · rot Störung)
-      box(0.05, 0.36, 0.5, 0.32, 1.28, -0.5, new THREE.MeshStandardMaterial({ color: 0x12263a, emissive: 0x2e86c1, emissiveIntensity: 0.6 }), o);
-      unit.ssLight = box(0.14, 0.14, 0.14, 0, 2.55, -1.5, new THREE.MeshBasicMaterial({ color: 0x2ecc71 }), o);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.7), posMat); scr.rotation.y = -Math.PI / 2; scr.position.x = -0.025; tilt.add(scr);
+      unit.posScreen = scr; unit.posMount = [tilt, neck, base];
+      for (const m of [base, neck, bez]) clickable(m, { type: 'register', ck: unit });
+      clickable(scr, { type: 'posScreen', ck: unit });
+      // Geldschublade unter der Platte, Bondrucker, Kartenterminal, Kundendisplay
+      buildCashDrawer(unit, grp, buildingPreview);
+      box(0.15, 0.11, 0.15, -0.37, 1.0, -0.3, lampBlack, o); box(0.1, 0.004, 0.05, -0.37, 1.057, -0.32, lampWhite, o);
+      box(0.003, 0.09, 0.08, -0.37, 1.1, -0.3, lampWhite, o);
+      cardTerminal(grp, 0.53, 1.05, 0.2, 1);
+      unit.dispCanvas = document.createElement('canvas'); unit.dispCanvas.width = 256; unit.dispCanvas.height = 96;
+      unit.dispTex = new THREE.CanvasTexture(unit.dispCanvas); unit.dispTex.colorSpace = THREE.SRGBColorSpace;
+      const disp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.34), [new THREE.MeshBasicMaterial({ map: unit.dispTex }), M.dark, M.dark, M.dark, M.dark, M.dark]);
+      disp.position.set(0.49, 1.54, 0.2); grp.add(disp); disp.faceX = true;
+      drawCkDisplay(unit, 'Willkommen!', '');
+      // Kassennummer am Mast
+      const num = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: canvasTex(140, 84, (g, w, h) => {
+        g.fillStyle = CT.color; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = 'bold 44px "Segoe UI", sans-serif'; g.fillText(String(unit.id === 'K1' ? 1 : units.filter(u => isCk(u.kind)).length + 1), w / 2, CT.cap ? 30 : 42);
+        if (CT.cap) { g.font = 'bold 15px "Segoe UI", sans-serif'; g.fillText(CT.cap, w / 2, 66); }
+      }), side: THREE.DoubleSide }));
+      num.position.set(0.47, 2.2, -1.52); num.rotation.y = Math.PI / 2; grp.add(num);
+      box(0.03, 1.1, 0.03, 0.47, 1.55, -1.52, M.frame, o);
+      if ((CT.base || kind) !== 'checkout') box(0.012, 0.045, 1.66, 0.427, 0.84, 0.76, new THREE.MeshStandardMaterial({ color: new THREE.Color(CT.color), emissive: new THREE.Color(CT.color), emissiveIntensity: 0.25 }), o);
+    } else {
+      // ---------- SB-Kasse (Kunde steht bei +x): Ablage → Scanfeld → Ablage ----------
+      const core = box(0.62, 0.92, 0.7, 0, 0.46, -0.3, K.body, o);
+      core.userData = { type: 'blocker' }; blockers.push(core); unit.blockers.push(core);
+      box(0.66, 0.025, 0.74, 0, 0.93, -0.3, steelMat, o); scanPlate();
+      // Ablagen links und rechts: schwarze Fläche mit Edelstahlfront, darunter frei
+      for (const [z, len, y] of [[0.8, 1.45, 0.93], [-1.12, 0.9, 0.88]]) {
+        box(0.66, 0.025, len, 0.05, y, z, K.top, o);
+        box(0.025, 0.11, len, 0.39, y - 0.045, z, steelMat, o); box(0.66, 0.08, 0.025, 0.05, y - 0.05, z + Math.sign(z) * len / 2, steelMat, o);
+        box(0.06, y - 0.07, len * 0.7, -0.2, (y - 0.07) / 2, z, K.body, o);
+        box(0.4, 0.04, len * 0.75, -0.12, 0.02, z, K.trim, o);
+      }
+      // Frontturm mit Bonausgabe und Bedienfeld
+      box(0.12, 0.8, 0.4, 0.36, 0.52, -0.46, M.dark, o); box(0.13, 0.09, 0.42, 0.36, 0.45, -0.46, steelMat, o);
+      box(0.005, 0.1, 0.18, 0.423, 0.69, -0.46, scannerMat, o); box(0.006, 0.07, 0.1, 0.425, 0.66, -0.46, lampWhite, o);
+      box(0.005, 0.05, 0.07, 0.423, 0.82, -0.46, new THREE.MeshBasicMaterial({ color: 0x2f7fd6 }), o);
+      // Scanfenster an der Rückseite mit rotem Licht
+      box(0.07, 0.09, 0.4, -0.24, 0.99, -0.3, M.dark, o); box(0.005, 0.035, 0.26, -0.203, 1.0, -0.3, laserMat, o);
+      // Bildschirm auf Mast
+      cyl(0.025, 0.4, -0.3, 1.13, -0.3, M.dark);
+      const bez = box(0.05, 0.42, 0.54, -0.3, 1.45, -0.3, M.dark, o);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.375), selfScreenMat()); scr.rotation.y = Math.PI / 2; scr.position.set(-0.273, 1.45, -0.3); grp.add(scr);
+      clickable(bez, { type: 'register', ck: unit });
+      // Kartenterminal am Gelenkarm
+      cyl(0.02, 0.3, -0.26, 1.07, 0.14, M.dark);
+      clickable(cardTerminal(grp, -0.22, 1.25, 0.14, 1), { type: 'register', ck: unit });
+      // Hinweisschild und Statuslicht (grün frei · gelb besetzt · rot Störung)
+      box(0.035, 1.75, 0.035, -0.4, 1.78, -0.68, steelMat, o);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.6), selfSignMat()); sign.rotation.y = Math.PI / 2; sign.position.set(-0.375, 1.98, -0.68); grp.add(sign);
+      unit.ssLight = box(0.14, 0.17, 0.14, -0.4, 2.7, -0.68, new THREE.MeshBasicMaterial({ color: 0x2ecc71 }), o);
       unit.ssLight.material = unit.ssLight.material.clone();
+      unit.dispCanvas = null;
     }
-    if (unit.id === 'K1') {
-      // Markt-PC steht auf der Hauptkasse
-      box(0.25, 0.05, 0.25, -0.3, 0.985, -1.3, M.dark, o);
-      box(0.05, 0.25, 0.05, -0.3, 1.1, -1.3, M.dark, o);
-      const monitor = box(0.07, 0.42, 0.62, -0.3, 1.42, -1.3, M.dark, o);
-      monitor.userData = { type: 'computer' };
-      interactables.push(monitor); unit.inter.push(monitor);
-      const scr = new THREE.Mesh(screenGeo, screenMat);
-      scr.rotation.y = -Math.PI / 2; scr.position.set(-0.341, 1.42, -1.3); grp.add(scr);
-    }
+    if (unit.mir) mirrorCheckout(unit, grp);
   } else {
     const H = 2.15;
     const back = box(W, H, 0.05, 0, H / 2, -D / 2 + 0.025, M.fridgeBody, o);
@@ -4406,96 +4436,102 @@ const cardScrMat = new THREE.MeshBasicMaterial({ color: 0x58d68d });
 /** Geldschublade auf/zu (zeigt zur Kassiererseite). */
 function setDrawer(ck, open) {
   if (!ck?.drawer) return;
-  ck.drawer.position.x = (ck.drawerX0 ?? -0.28) + (open ? -0.3 : 0);                   // Schublade gleitet zur Kassiererseite heraus
+  ck.drawer.position.x = (ck.drawerX0 ?? -0.28) + (open ? (ck.mir ? 0.5 : -0.5) : 0);                   // Schublade gleitet zur Kassiererseite heraus
   if (open) blip(520, 0.12, 'triangle', 0.05);
 }
-let _rm = null;
-const regMats = () => _rm ||= {
-  body: new THREE.MeshStandardMaterial({ color: 0xa9c1d9, roughness: 0.45, metalness: 0.15 }),
-  green: new THREE.MeshStandardMaterial({ color: 0x8aa88f, roughness: 0.5, metalness: 0.1 }),
-  navy: new THREE.MeshStandardMaterial({ color: 0x232433, roughness: 0.55, metalness: 0.2 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x1b1d26, roughness: 0.6 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xc7ccd2, metalness: 0.85, roughness: 0.3 }),
-  paper: new THREE.MeshStandardMaterial({ color: 0xf5efe0, roughness: 0.95, side: THREE.DoubleSide }),
-  gold: new THREE.MeshStandardMaterial({ color: 0xe0b43a, metalness: 0.8, roughness: 0.3 }),
-  bill: new THREE.MeshStandardMaterial({ color: 0x8fbf9a, roughness: 0.8, side: THREE.DoubleSide }),
-  keypad: new THREE.MeshStandardMaterial({ map: canvasTex(256, 320, (g, w, h) => {      // Tastenfeld: Funktionstasten links (orange/blau/gelb), große beige Zifferntasten rechts
-    g.fillStyle = '#b3c6d9'; g.fillRect(0, 0, w, h);
-    const key = (x, y, kw, kh, c, c2) => { g.fillStyle = '#6f7f90'; g.fillRect(x - 1, y - 1, kw + 2, kh + 3); const gr = g.createLinearGradient(0, y, 0, y + kh); gr.addColorStop(0, c); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x, y, kw, kh); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, y, kw, 2); };
-    for (let i = 0; i < 4; i++) key(10 + i * 26, 8, 22, 18, ['#f4c542', '#f08a3c', '#3f7fc4', '#7fb085'][i], ['#d9a62a', '#cf6f22', '#2e63a1', '#628f68'][i]);   // obere Reihe
-    key(8, 40, 56, 34, '#f08a3c', '#cf6f22'); key(8, 80, 56, 34, '#4f84bd', '#386a9d'); key(8, 120, 56, 34, '#4f84bd', '#386a9d');           // linke große Tasten
-    const cols = ['#efe4cf', '#e6d8bf']; for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) key(78 + c * 41, 40 + r * 36, 36, 31, cols[(r + c) % 2], '#cdbb9a');   // Zifferntasten
-    key(78, 224, 118, 31, '#c98fb0', '#a46d90'); key(200, 224, 40, 31, '#d88c9a', '#b46a78');                                                   // große Tasten unten
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { g.fillStyle = 'rgba(40,40,50,0.55)'; g.fillRect(14 + c * 38, 268 + r * 10, 30, 4); }     // Lautsprecher-Schlitze
-  }) }),
-  terminal: new THREE.MeshStandardMaterial({ map: canvasTex(128, 192, (g, w, h) => {      // Kartenterminal: Bildschirm mit Funk-Symbol, darunter farbiges Tastenfeld
-    g.fillStyle = '#9db2c9'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1b6fa8'; g.fillRect(14, 10, 100, 50); g.strokeStyle = '#d6efff'; g.lineWidth = 3; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(64, 44, i * 9, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); } g.fillStyle = '#d6efff'; g.beginPath(); g.arc(64, 44, 2.5, 0, 7); g.fill();
-    const cs = ['#d96b6b', '#d98a6b', '#b6709e', '#e0c25f', '#d98a6b', '#b6709e', '#e0c25f', '#7fb085', '#d96b6b', '#e0c25f', '#7fb085', '#d98a6b'];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { g.fillStyle = '#6a7a8c'; g.fillRect(16 + c * 32 - 1, 76 + r * 26 - 1, 28, 22); g.fillStyle = cs[r * 3 + c]; g.fillRect(16 + c * 32, 76 + r * 26, 26, 19); }
-  }) }),
-  slotTex: canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#10121b'; g.fillRect(0, 0, w, h); g.fillStyle = '#4de0e6'; g.font = 'bold 50px monospace'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText('_ _ 0', w - 10, h / 2 + 4); }),
+let _ck = null;
+/** Materialien der Kassen: anthrazit beschichtetes Blech, dunkle Platten, Edelstahlwanne. */
+const ckMats = () => _ck ||= {
+  body: new THREE.MeshStandardMaterial({ color: 0x565a60, roughness: 0.55, metalness: 0.35 }),
+  top: new THREE.MeshStandardMaterial({ color: 0x1d1f23, roughness: 0.42, metalness: 0.15 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.5, metalness: 0.4 }),
+  basin: new THREE.MeshStandardMaterial({ color: 0xaeb3b8, roughness: 0.34, metalness: 0.75 }),
 };
-/** Registrierkasse nach klassischem Vorbild (lokale Koordinaten der Kasse, Kassiererseite = −x, Kundenseite = +x). */
-function buildRegisterBody(unit, grp, o, preview) {
-  const R = regMats(), x0 = -0.28, z0 = -0.78, top = 0.96;
-  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
-  const hits = [];
-  // 1) Geldschublade: offene Wanne mit Fächern (Scheine, Münzen) und Blende mit Griffschlitz & Schloss – gleitet bei Barzahlung heraus
-  const dr = new THREE.Group(); dr.position.set(x0, top, z0); grp.add(dr);
+const _money = new Map();
+/** Schein bzw. Münze in Euro-Farben mit Wertaufdruck (Wert in Cent). */
+function moneyMat(v) {
+  if (!_money.has(v)) {
+    const note = v >= 500, label = v >= 100 ? v / 100 + ' €' : String(v);
+    _money.set(v, new THREE.MeshBasicMaterial({ color: 0xcfcfcf, map: canvasTex(note ? 256 : 128, 128, (g, w, h) => {
+      const bg = { 2000: '#8fb4e3', 1000: '#e89b8d', 500: '#b9c4b2', 200: '#d9d4c4', 100: '#dcc98a', 50: '#e2b94b', 20: '#e2b94b', 10: '#e2b94b', 5: '#c9784a', 2: '#c9784a', 1: '#c9784a' }[v];
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      if (note) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); }
+      else if (v >= 100) { g.fillStyle = v === 200 ? '#dcc98a' : '#d9d4c4'; g.beginPath(); g.arc(w / 2, h / 2, 40, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#14140f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${note ? 66 : label.length > 2 ? 50 : 62}px "Segoe UI", sans-serif`;
+      g.fillText(label, w / 2, h / 2 + 4);
+    }) }));
+  }
+  return _money.get(v);
+}
+/** Geldschublade unter der Arbeitsplatte (Kassiererseite = −x). Bei Barzahlung fährt sie heraus; jeder Schein und jede Münze ist anklickbar. */
+function buildCashDrawer(unit, grp, preview) {
+  const K = ckMats(), x0 = -0.2;
+  const dr = new THREE.Group(); dr.position.set(x0, 0.76, -0.32); grp.add(dr);
   const part = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); dr.add(m); return m; };
-  part(0.5, 0.012, 0.56, 0, 0.006, 0, R.dark);                                      // Boden
-  for (const s of [-1, 1]) part(0.5, 0.075, 0.012, 0, 0.045, s * 0.274, R.body);    // Seiten
-  part(0.012, 0.075, 0.56, 0.244, 0.045, 0, R.body);                                // Rückwand
-  const front = part(0.02, 0.09, 0.58, -0.255, 0.048, 0, R.body); hits.push(front);  // Blende (Kassiererseite)
-  part(0.006, 0.014, 0.26, -0.267, 0.05, 0, R.dark);                                // Griffschlitz
-  { const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 16).rotateZ(Math.PI / 2), R.steel); lock.position.set(-0.268, 0.048, 0.2); dr.add(lock);
-    const ln = part(0.004, 0.003, 0.016, -0.273, 0.048, 0.2, R.dark); ln.rotation.x = 0.5; }                           // Schlossschlitz
-  for (const z of [-0.2, -0.08, 0.04, 0.16]) part(0.012, 0.05, 0.012, 0.0, 0.037, z, R.green);   // Scheinfach-Trenner
-  part(0.3, 0.05, 0.012, -0.05, 0.037, 0.1, R.green);                              // Münzfach-Trenner
-  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.004, 14), R.gold); c.position.set(-0.12 + i * 0.045, 0.014, 0.22); dr.add(c); }   // Münzen im Fach
-  { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.004, 0.09), R.bill); b.position.set(0.1, 0.016, -0.14); b.rotation.y = 0.12; dr.add(b); }                         // Geldschein
+  const hit = (m, data) => { if (!preview) { m.userData = data; interactables.push(m); unit.inter.push(m); } };
+  part(0.54, 0.012, 0.7, 0, 0.006, 0, K.top);
+  for (const s of [-1, 1]) part(0.54, 0.06, 0.012, 0, 0.04, s * 0.344, K.trim);
+  const front = part(0.02, 0.09, 0.72, -0.28, 0.042, 0, K.trim); hit(front, { type: 'register', ck: unit });
+  part(0.006, 0.012, 0.24, -0.293, 0.05, 0, steelMat);
+  // hinten die Scheine, vorn die Münzen (große Werte links vom Kassierer)
+  [2000, 1000, 500].forEach((v, i) => {
+    const face = moneyMat(v), m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.018, 0.205), [K.body, K.body, face, K.body, K.body, K.body]);
+    m.position.set(0.11, 0.022, -0.226 + i * 0.226); dr.add(m); m.faceX = true;
+    m.geometry = new THREE.BoxGeometry(0.12, 0.018, 0.205); const uv = m.geometry.attributes.uv;
+    for (let k = 8; k < 12; k++) { const u = uv.getX(k), w = uv.getY(k); uv.setXY(k, 1 - w, u); }   // Aufdruck zum Kassierer drehen
+    m.faceX = true; hit(m, { type: 'cashMoney', ck: unit, value: v });
+  });
+  [200, 100, 50, 20, 10, 5, 2, 1].forEach((v, i) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.018, 20), [K.basin, moneyMat(v), K.basin]);
+    m.faceX = true;
+    const row = i % 2;                                                          // zwei versetzte Reihen, damit jede Münze groß genug ist
+    m.position.set(row ? -0.2 : -0.105, 0.022, -0.294 + i * 0.084); dr.add(m);
+    m.faceX = true; hit(m, { type: 'cashMoney', ck: unit, value: v });
+  });
+  for (const z of [-0.113, 0.113]) part(0.15, 0.04, 0.008, 0.11, 0.03, z, K.body);
+  part(0.008, 0.035, 0.69, 0.02, 0.028, 0, K.body);
   unit.drawer = dr; unit.drawerX0 = x0;
-  // 2) Gehäuse: unterer Block, hoher dunkler Hintersatz, schräges Tastenfeld, Wangen
-  hits.push(add(new THREE.BoxGeometry(0.36, 0.1, 0.56), R.body, x0 + 0.04, top + 0.095, z0));                                  // Unterbau (liegt auf der Schublade)
-  hits.push(add(new THREE.BoxGeometry(0.22, 0.2, 0.56), R.navy, x0 + 0.2, top + 0.2, z0));                                    // dunkler Hintersatz
-  add(new THREE.BoxGeometry(0.1, 0.012, 0.56), R.green, x0 + 0.04, top + 0.15, z0);                                            // grüner Absatz oberhalb der Tasten
-  const kp = add(new THREE.BoxGeometry(0.31, 0.022, 0.52), [R.body, R.body, R.keypad, R.body, R.body, R.body], x0 - 0.02, top + 0.185, z0, 0, 0, 0.36);   // Tastenfeld, zum Kassierer geneigt
-  kp.rotation.y = 0; hits.push(kp);
-  // 3) Bediener-Display: schwarzes Feld mit türkisen Ziffern, auf dem Hintersatz, zum Kassierer geneigt
-  const dm = new THREE.MeshBasicMaterial({ map: R.slotTex }); const opCanvas = !preview ? document.createElement('canvas') : null;
-  let opMat = dm;
-  if (opCanvas) { opCanvas.width = 128; opCanvas.height = 96; unit.opCanvas = opCanvas; unit.opTex = new THREE.CanvasTexture(opCanvas); unit.opTex.colorSpace = THREE.SRGBColorSpace; opMat = new THREE.MeshBasicMaterial({ map: unit.opTex }); }
-  const dsp = add(new THREE.BoxGeometry(0.03, 0.12, 0.26), [opMat, R.navy, R.navy, R.navy, R.navy, R.navy], x0 + 0.06, top + 0.35, z0 + 0.12, 0, 0, 0.2); hits.push(dsp);
-  add(new THREE.BoxGeometry(0.06, 0.04, 0.08), R.navy, x0 + 0.13, top + 0.305, z0 + 0.12);
-  if (unit.opCanvas) drawOpDisplay(unit, '_ _ 0');
-  // 4) Bon-Schlitz und Papierstreifen, der nach oben/vorn herausläuft
-  add(new THREE.BoxGeometry(0.1, 0.012, 0.14), R.dark, x0 + 0.16, top + 0.305, z0 - 0.14);
-  { const pg = new THREE.PlaneGeometry(0.11, 0.34, 1, 14); const p = pg.attributes.position;
-    for (let i = 0; i < p.count; i++) { const v = p.getY(i) / 0.34 + 0.5; p.setZ(i, Math.sin(v * 3.1) * 0.0); p.setX(i, p.getX(i)); p.setY(i, v * 0.3 - 0.02 + Math.sin(v * 2.6) * 0.0); }
-    const bend = (t) => ({ x: -Math.pow(t, 2) * 0.16, y: t * 0.27 + Math.sin(t * 3) * 0.02 });
-    const q = new THREE.PlaneGeometry(0.1, 0.3, 1, 16), qp = q.attributes.position;
-    for (let i = 0; i < qp.count; i++) { const t = qp.getY(i) / 0.3 + 0.5, b = bend(t); qp.setY(i, b.y); qp.setZ(i, qp.getX(i)); qp.setX(i, b.x); }                // Streifen liegt in der x-y-Ebene und krümmt sich zum Kassierer
-    q.computeVertexNormals();
-    const paper = new THREE.Mesh(q, R.paper); paper.position.set(x0 + 0.16, top + 0.31, z0 - 0.14); grp.add(paper); }
-  // 5) Kartenterminal auf der Kundenseite: geneigtes Gehäuse mit Bildschirm (Funk-Symbol) und buntem Tastenfeld
-  add(new THREE.BoxGeometry(0.14, 0.03, 0.2), R.navy, 0.38, top + 0.015, 0.12);
-  hits.length && 0;
-  const term = add(new THREE.BoxGeometry(0.15, 0.02, 0.2), [R.body, R.body, R.terminal, R.body, R.body, R.body], 0.38, top + 0.07, 0.12, 0, 0, -0.35);
-  add(new THREE.BoxGeometry(0.03, 0.06, 0.05), R.navy, 0.42, top + 0.04, 0.12);
-  // 6) Kleingeld auf dem Tresen: Münzstapel und ein Geldschein
-  for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.014, 0.014, 0.004, 14), R.gold, -0.44, top + 0.004 + i * 0.0045, -0.12);
-  add(new THREE.BoxGeometry(0.1, 0.003, 0.055), R.bill, -0.4, top + 0.004, -0.2, 0, 0.5, 0);
-  if (!preview) for (const m of hits) { m.userData = { type: 'register', ck: unit }; interactables.push(m); unit.inter.push(m); }
 }
-/** Bediener-Display zeigt dasselbe wie das Kundendisplay (türkis auf dunkel). */
-function drawOpDisplay(ck, text) {
-  if (!ck.opCanvas) return;
-  const g = ck.opCanvas.getContext('2d'), w = 128, h = 96;
-  g.fillStyle = '#10121b'; g.fillRect(0, 0, w, h); g.fillStyle = '#4de0e6'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'bold 46px monospace';
-  const t = String(text).replace(/[^\d,.€ _-]/g, '').trim() || '_ _ 0'; fitText(g, t, w - 12, 46, 'bold'); g.fillText(t, w - 8, h / 2 + 4);
-  ck.opTex.needsUpdate = true;
+/** Spiegelt die fertig gebaute Kasse an ihrer Längsachse. Positionen und Drehungen werden gespiegelt (nicht skaliert – sonst stünde die Schrift verkehrt). */
+function mirrorCheckout(unit, root) {
+  const walk = o => {
+    for (const c of o.children) {
+      c.position.x *= -1; c.rotation.set(c.rotation.x, -c.rotation.y, -c.rotation.z);
+      if (c.userData.turn) c.rotateY(Math.PI);
+      else if (c.isMesh && c.faceX) c.rotateY(Math.PI);
+      walk(c);
+    }
+  };
+  walk(root);
+  if (unit.drawer) unit.drawerX0 = unit.drawer.position.x;
 }
+let _term = null;
+/** Kartenterminal; dir = Richtung der Bildschirmseite (+1 = nach +x). */
+function cardTerminal(grp, x, y, z, dir) {
+  _term ||= new THREE.MeshStandardMaterial({ roughness: 0.4, map: canvasTex(128, 200, (g, w, h) => {
+    g.fillStyle = '#d9dde1'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b4f9c'; g.fillRect(12, 12, 104, 74);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 16px "Segoe UI", sans-serif'; g.fillText('Karte bitte', 64, 55);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { g.fillStyle = r === 3 ? ['#c0392b', '#d9a441', '#2e8b57'][c] : '#3a3f46'; g.fillRect(16 + c * 34, 100 + r * 23, 28, 17); }
+  }) });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.19, 0.11), [_term, M.dark, M.dark, M.dark, M.dark, M.dark]);
+  m.position.set(x, y, z); m.rotation.z = dir * 0.35; grp.add(m); m.faceX = true;
+  return m;
+}
+let _ssScr = null, _ssSign = null;
+const selfScreenMat = () => _ssScr ||= new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(400, 300, (g, w, h) => {
+  g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#1668c7'; g.textAlign = 'center'; g.font = 'bold 40px "Segoe UI", sans-serif'; g.fillText('Kasse geöffnet', w / 2, 70);
+  g.fillStyle = '#c0392b'; g.font = '22px "Segoe UI", sans-serif'; g.fillText('Nur Kartenzahlung möglich', w / 2, 112);
+  g.fillStyle = '#444'; g.font = '20px "Segoe UI", sans-serif'; g.fillText('Bitte Artikel scannen,', w / 2, 168); g.fillText('um zu beginnen.', w / 2, 194);
+  g.fillStyle = '#1668c7'; g.beginPath(); g.roundRect(140, 222, 120, 46, 6); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 22px "Segoe UI", sans-serif'; g.fillText('Start', w / 2, 252);
+}) });
+const selfSignMat = () => _ssSign ||= new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(200, 400, (g, w, h) => {
+  g.fillStyle = '#2f86d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 26px "Segoe UI", sans-serif';
+  g.fillText('SB-Kasse', w / 2, 40); g.font = '17px "Segoe UI", sans-serif'; g.fillText('So einfach geht’s', w / 2, 66);
+  ['Artikel scannen', 'In die Ablage legen', 'Summe prüfen', 'Mit Karte zahlen', 'Bon mitnehmen'].forEach((t, i) => {
+    const y = 105 + i * 60; g.beginPath(); g.arc(30, y, 15, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2f86d8'; g.font = 'bold 18px "Segoe UI", sans-serif'; g.fillText(String(i + 1), 30, y + 6);
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '16px "Segoe UI", sans-serif'; g.fillText(t, 52, y + 6); g.textAlign = 'center'; });
+}) });
 /** Kundendisplay an der Kasse beschriften (Artikel / Summe). */
 function drawCkDisplay(ck, line1, line2) {
   if (!ck.dispCanvas) return;
@@ -4505,7 +4541,6 @@ function drawCkDisplay(ck, line1, line2) {
   fitText(g, line1, w - 16, 28); g.fillText(line1, w / 2, 32);
   if (line2) { g.fillStyle = '#f6c343'; fitText(g, line2, w - 16, 30); g.fillText(line2, w / 2, 70); }
   ck.dispTex.needsUpdate = true;
-  if (ck.opCanvas) drawOpDisplay(ck, (line2 || line1).replace(/Summe|Bezahlt|Gegeben|Rückgeld/g, '').trim());
 }
 const screenGeo = new THREE.PlaneGeometry(0.56, 0.36);
 const screenMat = new THREE.MeshBasicMaterial({ map: canvasTex(280, 180, (g, w, h) => {
@@ -7901,9 +7936,9 @@ class Customer extends Walker {
     this.scanned = this.scanned || []; this.scanned.push(p);
     // Ware gleitet über den Scanner in den Packbereich
     const i = this.scanned.length - 1;
-    const via = localToWorld(ck, 0.08, -0.3), to = localToWorld(ck, 0.22 - (i % 2) * 0.2, -0.85 - Math.floor(i / 2 % 3) * 0.18);
+    const via = localToWorld(ck, 0.08, -0.3), to = localToWorld(ck, 0.2 - (i % 2) * 0.38, -0.82 - (Math.floor(i / 2) % 3) * 0.27);
     m.userData = { anim: { t: 0, a: m.position.clone(), via: new THREE.Vector3(via.x, 1.0 + p.size[1] / 2, via.z),
-      to: new THREE.Vector3(to.x, 0.955 + p.size[1] / 2 + Math.floor(i / 6) * p.size[1], to.z) } };
+      to: new THREE.Vector3(to.x, (ckT(ck).self ? 0.895 : 0.882) + p.size[1] / 2 + Math.floor(i / 6) * p.size[1], to.z) } };
     this.bagged = this.bagged || []; this.bagged.push(m);
     drawCkDisplay(ck, `  `, `Summe `);
     scanBeep();
@@ -7930,9 +7965,10 @@ class Customer extends Walker {
   requestPayment() {
     // Teurer als am Regal ausgezeichnet? Das ärgert Kunden sehr.
     if (this.basket.some((p, i) => p.price * (this.pf[i] ?? 1) > this.seen[i] + 0.001)) this.complain('wrongtag', 'Am Regal stand ein günstigerer Preis! 😠');
-    if (ckT(this.ck).cardOnly || !this.payCash) { if (!this.complaints.length) this.say('Mit Karte, bitte. 💳'); return this.finish(this.totalC, 0); }
+    const seated = state.atRegister === this.ck && !!this.ck.posCanvas;       // sitzt du selbst an der Kasse, bedienst du auch die Zahlung
+    if (ckT(this.ck).cardOnly || !this.payCash) { if (!this.complaints.length) this.say('Mit Karte, bitte. 💳'); return seated ? openCard(this) : this.finish(this.totalC, 0); }
     const paid = choosePaid(this.totalC);
-    if (paid === this.totalC) return this.finish(paid, 0);
+    if (paid === this.totalC && !seated) return this.finish(paid, 0);
     if (!this.complaints.includes('wrongtag')) this.say(`Hier: ${fmtC(paid)} 💶`);
     if (staffedBy(this.ck) && state.atRegister !== this.ck) return this.finish(paid, paid - this.totalC);
     openChange(this, paid);
@@ -9732,7 +9768,7 @@ function tutorialTick(dt) {
   else if (tutStep === 3 && tutT > 45 && !state.open) go(4, 'Bereit? Öffne den Laden am Schild beim Eingang.');
   else if (tutStep === 3 && state.open) go(5, 'Der Laden ist offen! Kassiere Kunden an der Kasse ab – bei Barzahlung brauchst du das richtige Wechselgeld.');
   else if (tutStep === 4 && state.open) go(5, 'Der Laden ist offen! Kassiere Kunden an der Kasse ab – bei Barzahlung brauchst du das richtige Wechselgeld.');
-  else if (tutStep === 5 && state.stats.served > 0) go(6, 'Erster Kunde bedient! Am Computer an der Kasse bestellst du Ware, legst Preise fest und baust aus.');
+  else if (tutStep === 5 && state.stats.served > 0) go(6, 'Erster Kunde bedient! Am Computer im Büro bestellst du Ware, legst Preise fest und baust aus.');
   else if (tutStep === 6 && tutT > 25) go(99, 'Tipp: Alle Regeln findest du auch auf dem Startbildschirm (Menü). Viel Erfolg!');
 }
 /** Lautsprecher-Durchsage (deutsche Sprachausgabe des Browsers), vorher ein Gong. Nur wenn Effekte nicht stumm sind. */
@@ -9874,7 +9910,7 @@ function loadGame(d) {
       if (kind === 'baler' && Array.isArray(press)) { u.pressCount = num(press[0], 0); u.bales = Math.min(BALE_MAX, num(press[1], 0)); updateBaler(u); }
     }
     // Ältere Spielstände: Bauteile ergänzen, die damals noch nicht verschiebbar waren
-    if (!units.some(u => u.kind === 'checkout')) addUnit(-9, 8.5, 0, 'checkout', 'K1');
+    if (!units.some(u => u.id === 'K1' || isCk(u.kind))) addUnit(-9, 8.5, 0, 'checkout', 'K1');
     if (!units.some(u => u.kind === 'rack')) for (const [x, z, id] of DEFAULT_RACKS) addUnit(x, z, 0, 'rack', id);
     unitCounter = d.unitCounter || units.length + 1;
     Object.assign(state.upgrades, d.upgrades);
@@ -10436,7 +10472,7 @@ let camBlend = null; // weicher Kamera-Übergang (Kasse)
 function startCamBlend() {
   camBlend = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camera.rotation.y, pitch: camera.rotation.x, t: 0 };
 }
-function registerYaw(ck) { const d = rot(1, 0, ck.theta); return Math.atan2(-d.x, -d.z); } // Blick über das Band zum Kunden
+function registerYaw(ck) { const d = rot(ck.mir ? -1 : 1, 0, ck.theta); return Math.atan2(-d.x, -d.z); } // Blick über das Band zum Kunden
 // ---------------------------------------------------------------------
 //  Kassen-Touchscreen (3D): Artikel scannen & Wechselgeld eingeben – Zielen und Linksklick auf den Bildschirm
 // ---------------------------------------------------------------------
@@ -10452,78 +10488,98 @@ function drawPos(ck) {
   const g = ck.posCanvas.getContext('2d'), c = ck.current, pay = ck.pay, n = checkouts().indexOf(ck) + 1, W = POS_W, H = POS_H;
   const btns = ck.posBtns = [];
   const font = (s, b = true) => { g.font = `${b ? 'bold ' : ''}${s}px "Segoe UI", sans-serif`; };
-  const btn = (id, x, y, w, h, label, col, sub) => {
+  const rect = (x, y, w, h, col, r = 5) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const text = (t, x, y, col, size, bold = true, align = 'left') => { g.fillStyle = col; font(size, bold); g.textAlign = align; g.fillText(t, x, y); };
+  const btn = (id, x, y, w, h, label, col, size = 30, fg = '#fff') => {
     btns.push({ id, x, y, w, h });
-    const hov = ck.posHover === id;
-    g.fillStyle = hov ? '#ffffff' : col; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill();
-    g.fillStyle = hov ? '#0b2a40' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; font(h > 60 ? 34 : 22);
-    g.fillText(label, x + w / 2, y + h / 2 + (sub ? -7 : 2));
-    if (sub) { font(14, false); g.fillText(sub, x + w / 2, y + h / 2 + 18); }
+    rect(x, y, w, h, col);
+    if (ck.posHover === id) { g.strokeStyle = '#ffb000'; g.lineWidth = 6; g.strokeRect(x + 3, y + 3, w - 6, h - 6); }
+    g.textBaseline = 'middle'; text(label, x + w / 2, y + h / 2 + 2, fg, size, true, 'center'); g.textBaseline = 'alphabetic';
   };
   g.textBaseline = 'alphabetic';
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#102a43'); bg.addColorStop(1, '#0a1a2b');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // Kopfzeile
-  g.fillStyle = '#1b4f72'; g.fillRect(0, 0, W, 48);
-  g.fillStyle = '#fff'; g.textAlign = 'left'; font(26); g.fillText(`🧾 KASSE ${n}`, 18, 34);
-  g.textAlign = 'right'; font(22, false); g.fillStyle = '#aed6f1'; g.fillText(`${state.storeName}  ·  ${timeStr(state.minutes)}`, W - 18, 33);
-  // Bon (links)
-  g.fillStyle = '#0d2236'; g.beginPath(); g.roundRect(16, 60, 480, 424, 12); g.fill();
-  g.textAlign = 'left'; g.fillStyle = '#7fb3d5'; font(16); g.fillText('BON', 30, 84);
-  const list = c ? (c.scanned || []).slice(-9) : [];
-  font(22, false);
-  list.forEach((p, i) => { g.fillStyle = '#e8f1f8'; g.textAlign = 'left'; g.fillText(p.name.slice(0, 26), 30, 116 + i * 30); g.textAlign = 'right'; g.fillText(fmt(p.price), 480, 116 + i * 30); });
-  if (!list.length) { g.fillStyle = '#5d7a91'; g.textAlign = 'left'; g.fillText(c ? 'Noch nichts gescannt' : 'Wartet auf den nächsten Kunden …', 30, 120); }
-  g.fillStyle = '#1f4863'; g.fillRect(30, 396, 450, 2);
-  g.textAlign = 'left'; g.fillStyle = '#f7dc6f'; font(22); g.fillText('SUMME', 30, 440);
-  g.textAlign = 'right'; font(44); g.fillText(fmtC(c ? c.totalC : 0), 480, 442);
-  // Rechts: Bedienung
-  const X = 516, RW = 268;
+  g.fillStyle = '#e4e7e9'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#76ab14'; g.fillRect(0, 0, W, 8);
+  g.fillStyle = '#23272b'; g.fillRect(0, 8, W, 50);
+  const T = c && CUSTOMER_TYPES[c.type];
+  text(`KASSE ${n}`, 14, 44, '#fff', 30); text(c ? `${c.basket.length} Artikel · ${T.name}` : 'bereit', 190, 43, '#d5dade', 22, false); text(timeStr(state.minutes), W - 14, 43, '#fff', 26, false, 'right');
+  // Bon rechts
+  g.fillStyle = '#fff'; g.fillRect(500, 58, W - 500, H - 58); g.fillStyle = '#b9bec2'; g.fillRect(497, 58, 3, H - 58);
+  const list = c ? (c.scanned || []).slice(-8) : [];
+  list.forEach((p, i) => {
+    const y = 66 + i * 42;
+    text(p.name.slice(0, 15), 510, y + 29, '#000', 23); text(fmt(p.price), W - 10, y + 29, '#000', 23, false, 'right');
+    g.fillStyle = '#d3d7da'; g.fillRect(508, y + 39, W - 516, 2);
+  });
+  g.fillStyle = '#23272b'; g.fillRect(500, 412, W - 500, H - 412);
+  text('SUMME', 514, 440, '#c9ced2', 20); text(fmtC(c ? c.totalC : 0), W - 14, 486, '#fff', 50, true, 'right');
+  // Linke Seite
   if (!c) {
-    g.fillStyle = '#5d7a91'; g.textAlign = 'center'; font(24, false); g.fillText('Kasse frei', X + RW / 2, 200);
-    font(16, false); g.fillText(ck.err ? '' : `Heute: ${fmt(state.stats.revenue)} Umsatz`, X + RW / 2, 232);
+    text('Wartet auf Kunden', 248, 250, '#3c444a', 36, true, 'center');
+    text(`Heute: ${fmt(state.stats.revenue)} Umsatz`, 248, 300, '#555e65', 24, false, 'center');
   } else if (!pay) {
-    const T = CUSTOMER_TYPES[c.type];
-    g.fillStyle = '#d6eaf8'; g.textAlign = 'left'; font(22); g.fillText(`${T.icon} ${T.name}`, X, 92);
-    font(18, false); g.fillStyle = '#9fb6c4'; g.fillText(`${c.basket.length} Artikel · noch ${Math.max(0, c.toScan)} auf dem Band`, X, 120);
-    if (c.toScan > 0) btn('scan', X, 160, RW, 130, '▶ Schnell-Scan', '#1e8449', 'Ware über den Scanner ziehen!');
-    else { g.fillStyle = '#58d68d'; g.textAlign = 'center'; font(26); g.fillText('Bezahlung läuft …', X + RW / 2, 230); }
-    g.textAlign = 'left'; g.fillStyle = '#6f8796'; font(15, false);
-    g.fillText(ck.queue.length > 1 ? `👥 ${ck.queue.length - 1} warten` : 'Niemand wartet', X, 330);
+    // Kacheln: jeder Artikel auf dem Band, antippen = scannen
+    c.counterItems.slice(0, 8).forEach((m, i) => {
+      const p = m.userData.product, x = 8 + (i % 2) * 244, y = 66 + Math.floor(i / 2) * 84, id = 'item' + i;
+      btns.push({ id, x, y, w: 236, h: 76 });
+      rect(x, y, 236, 76, ck.posHover === id ? '#ffe9a8' : '#fff'); rect(x, y, 10, 76, '#2f7d8f', 0);
+      text(p.name.slice(0, 15), x + 20, y + 32, '#000', 25); text(fmt(p.price), x + 224, y + 65, '#222', 26, false, 'right');
+    });
+    if (c.toScan > 0) btn('scan', 8, 414, 480, 76, `SCANNEN  (${c.toScan})`, '#4f8a10', 34);
+    else text('Zahlung läuft …', 248, 250, '#33640a', 36, true, 'center');
+  } else if (pay.card) {
+    const ok = pay.typed === c.totalC;
+    rect(8, 66, 480, 112, '#fff');
+    text('KARTENZAHLUNG', 22, 96, '#1259a7', 22); text(`Betrag: ${fmtC(c.totalC)}`, 474, 96, '#000', 24, true, 'right');
+    text('Eingabe', 22, 154, '#555e65', 24, false); text(fmtC(pay.typed), 474, 164, ok ? '#33640a' : '#000', 54, true, 'right');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'C'].forEach((k, i) =>
+      btn(k === 'C' ? 'clear' : 'k' + k, 8 + (i % 3) * 162, 186 + Math.floor(i / 3) * 56, 156, 50, k, k === 'C' ? '#a8261c' : '#3a4248', 32));
+    btn('ok', 8, 416, 480, 74, 'BESTÄTIGEN', ok ? '#4f8a10' : '#6d757b', 34);
   } else {
-    const due = pay.paidC - c.totalC, given = pay.given;
-    g.textAlign = 'left'; font(18, false); g.fillStyle = '#9fb6c4';
-    g.fillText('Kunde gibt', X, 82); g.fillText('Rückgeld soll', X, 112);
-    g.textAlign = 'right'; g.fillStyle = '#fff'; font(22); g.fillText(fmtC(pay.paidC), X + RW, 82);
-    g.fillStyle = '#f7dc6f'; font(28); g.fillText(fmtC(due), X + RW, 114);
-    const ok = given === due, low = given < due;
-    g.fillStyle = ok ? '#1e8449' : low ? '#7d6608' : '#922b21'; g.beginPath(); g.roundRect(X, 128, RW, 56, 10); g.fill();
-    g.textAlign = 'left'; g.fillStyle = '#fff'; font(16, false); g.fillText('Gegeben', X + 12, 152);
-    g.textAlign = 'right'; font(30); g.fillText(fmtC(given), X + RW - 12, 170);
-    const cols = [[2000, 1000, 500], [200, 100, 50], [20, 10, 5], [2, 1]];
-    cols.forEach((row, r) => row.forEach((d, k) => btn('d' + d, X + k * 92, 196 + r * 48, 84, 40, d >= 100 ? d / 100 + ' €' : d + ' ct', d >= 500 ? '#2e7d4f' : '#8a6d1d')));
-    btn('reset', X + 2 * 92, 196 + 3 * 48, 84, 40, '↺', '#566573');
-    btn('ok', X, 394, RW, 62, '✔ Rückgeld geben', ok ? '#1e8449' : '#2874a6');
+    const due = pay.paidC - c.totalC, ok = pay.given === due;
+    const row = (y, label, val, col) => { rect(8, y, 480, 86, '#fff'); text(label, 22, y + 54, '#3c444a', 28); text(val, 474, y + 62, col, 52, true, 'right'); };
+    row(66, 'Kunde gibt', fmtC(pay.paidC), '#000');
+    row(158, 'Rückgeld', fmtC(due), '#b65208');
+    row(250, 'Genommen', fmtC(pay.given), ok ? '#33640a' : pay.given > due ? '#a8261c' : '#000');
+    text('Geld in der offenen Schublade anklicken', 248, 380, '#23272b', 24, true, 'center');
+    btn('reset', 8, 414, 200, 76, 'Zurücklegen', '#a8261c', 28);
+    btn('ok', 216, 414, 272, 76, 'KASSIEREN', ok ? '#4f8a10' : '#6d757b', 34);
   }
-  g.fillStyle = '#4d6a80'; g.textAlign = 'center'; font(13, false);
-  g.fillText('Zielen & Linksklick · E = aufstehen', X + RW / 2, 476);
   ck.posTex.needsUpdate = true;
 }
-/** Wechselgeld fertig: Kunde bekommt das eingegebene Rückgeld. */
+/** Wechselgeld fertig bzw. Karte bestätigt. */
 function posFinishPay(ck, auto) {
   const pay = ck.pay; if (!pay) return;
   ck.pay = null; setDrawer(ck, false);
-  pay.cust.finish(pay.paidC, auto ? pay.paidC - pay.cust.totalC : pay.given);
+  if (pay.card) pay.cust.finish(pay.cust.totalC, 0);
+  else pay.cust.finish(pay.paidC, auto ? pay.paidC - pay.cust.totalC : pay.given);
   ck.posKey = '';
+}
+/** Klick auf einen Schein / eine Münze in der offenen Schublade. */
+function takeCash(t) {
+  const ck = t.ck, pay = ck.pay;
+  if (state.atRegister !== ck || !pay || pay.card) return;
+  pay.given += t.value; blip(t.value >= 500 ? 900 : 1500, 0.035, 'triangle', 0.045); ck.posKey = '';
+}
+/** Kartenzahlung: der Betrag wird am Monitor eingetippt. */
+function openCard(cust) {
+  const ck = cust.ck;
+  ck.pay = { cust, card: true, typed: 0, t: 0 };
+  ck.posKey = ''; posAimT = 0.7;
 }
 function posClick(t) {
   const ck = t.ck;
   if (state.atRegister !== ck) { enterRegister(ck); return; }
   const b = posHit(ck, t.uv); if (!b) return;
+  const pay = ck.pay;
   if (b.id === 'scan') scanNext();
-  else if (ck.pay && b.id.startsWith('d')) { ck.pay.given += +b.id.slice(1); blip(1400, 0.03, 'triangle', 0.04); }
-  else if (ck.pay && b.id === 'reset') { ck.pay.given = 0; blip(700, 0.04, 'square', 0.03); }
-  else if (ck.pay && b.id === 'ok') posFinishPay(ck, false);
+  else if (b.id.startsWith('item')) { const m = ck.current?.counterItems[+b.id.slice(4)]; if (m) ck.current.scanItem(m); }
+  else if (pay?.card && b.id.startsWith('k')) { const k = b.id.slice(1); const v = pay.typed * 10 ** k.length + +k; if (v < 1e7) pay.typed = v; blip(1300, 0.03, 'square', 0.03); }
+  else if (pay?.card && b.id === 'clear') { pay.typed = 0; blip(700, 0.04, 'square', 0.03); }
+  else if (pay && b.id === 'reset') { pay.given = 0; blip(700, 0.04, 'square', 0.03); }
+  else if (pay && b.id === 'ok') {
+    if (pay.card && pay.typed !== pay.cust.totalC) { toast(`Betrag stimmt nicht – ${fmtC(pay.cust.totalC)} eingeben`, 'bad'); blip(200, 0.1, 'square', 0.04); }
+    else posFinishPay(ck, false);
+  }
   ck.posKey = '';
 }
 // Ware per Maus über den Scanner ziehen: Maustaste auf einem Artikel halten, über das grüne Scanfeld ziehen
@@ -10548,7 +10604,7 @@ function dragTick() {
   camera.updateMatrixWorld(); ray.setFromCamera(center, camera);
   if (!ray.ray.intersectPlane(dragPlane, dragPt)) return;
   const th = d.ck.theta, dx = dragPt.x - d.ck.x, dz = dragPt.z - d.ck.z, cs = Math.cos(th), sn = Math.sin(th);
-  const lx = clamp(dx * cs - dz * sn, -0.25, 0.45), lz = clamp(dx * sn + dz * cs, -1.2, 1.6);
+  const lx = clamp((dx * cs - dz * sn) * (d.ck.mir ? -1 : 1), -0.25, 0.45), lz = clamp(dx * sn + dz * cs, -1.2, 1.6);
   const w = localToWorld(d.ck, lx, lz);
   d.m.position.set(w.x, 1.12, w.z);
   if (lx > -0.14 && lx < 0.3 && lz > -0.58 && lz < -0.02) { // über dem Scanner: Piep!
@@ -10556,8 +10612,26 @@ function dragTick() {
     d.c.scanItem(d.m);
   }
 }
+let cashView = 0, cashCk = null;
+/** Bargeld: Der Monitor schwenkt heran und der Kassierer richtet sich auf, damit Bildschirm UND offene Schublade ins Bild passen. */
+function cashViewTick(dt) {
+  const ak = state.atRegister, on = !!(ak?.posMount && ak.pay && !ak.pay.card);
+  if (on && cashCk !== ak) { placeMount(cashCk, 0); cashCk = ak; cashView = 0; }
+  cashView = clamp(cashView + (on ? dt : -dt) / 0.35, 0, 1);
+  placeMount(cashCk, cashView);
+}
+function placeMount(ck, e) {
+  if (!ck?.posMount) return;
+  const d = ck.mir ? -1 : 1;
+  ck.posMount.forEach((o, i) => {
+    const h = o.userData.home ||= o.position.clone();
+    o.position.set(h.x - d * 0.5 * e, h.y - (i ? 0 : 0.15 * e), h.z + 0.05 * e);
+    o.updateMatrixWorld();
+  });
+}
 function posTick(dt) {
   dragTick();
+  cashViewTick(dt);
   for (const ck of checkouts()) {
     if (!ck.posCanvas) continue;
     const pay = ck.pay;
@@ -10565,14 +10639,15 @@ function posTick(dt) {
     if (Math.hypot(ck.x - player.x, ck.z - player.z) > 14) continue;
     const c = ck.current;
     ck.posHover = (target?.type === 'posScreen' && target.ck === ck) ? (posHit(ck, target.uv)?.id || null) : null;
-    const key = [c ? (c._pid ||= ++posIdN) : 0, c?.scanned?.length || 0, c?.totalC || 0, c?.toScan ?? 0, pay ? pay.given + '/' + pay.paidC : '', ck.posHover, Math.floor(state.minutes), state.stats.revenue].join('|');
+    const key = [c ? (c._pid ||= ++posIdN) : 0, c?.scanned?.length || 0, c?.totalC || 0, c?.toScan ?? 0, pay ? [pay.given, pay.paidC, pay.typed].join('/') : '', ck.posHover, Math.floor(state.minutes), state.stats.revenue].join('|');
     if (key !== ck.posKey) { ck.posKey = key; drawPos(ck); }
   }
   if (posAimT > 0 && state.atRegister?.posScreen) { // Blick zum Bildschirm, sobald es ums Wechselgeld geht
     posAimT -= dt;
-    const p = new THREE.Vector3(); state.atRegister.posScreen.getWorldPosition(p);
+    const p = new THREE.Vector3(), ak = state.atRegister, cash = ak.pay && !ak.pay.card; ak.posScreen.getWorldPosition(p);
+    if (cash) { const w = localToWorld(ak, -0.3, -0.45); p.set(w.x, 1.0, w.z); }          // bei Bargeld: Schublade und Bildschirm im Blick
     const dx = p.x - player.x, dz = p.z - player.z, ty = Math.atan2(-dx, -dz), tp = Math.atan2(p.y - 1.65, Math.hypot(dx, dz)), k = Math.min(1, dt * 6);
-    player.yaw += Math.atan2(Math.sin(ty - player.yaw), Math.cos(ty - player.yaw)) * k; player.pitch += (tp - player.pitch) * k;
+    player.yaw += Math.atan2(Math.sin(ty - player.yaw), Math.cos(ty - player.yaw)) * k; player.pitch += ((cash ? -0.69 : tp) - player.pitch) * k;
   }
 }
 function enterRegister(ck) {
@@ -10587,7 +10662,7 @@ function enterRegister(ck) {
   startCamBlend();
   state.atRegister = ck;
   const p = cashierSpot(ck);
-  player.x = p.x; player.z = p.z; player.yaw = registerYaw(ck) + 0.08; player.pitch = -0.24; // Blick auf Bildschirm (hinten) & Band
+  player.x = p.x; player.z = p.z; player.yaw = registerYaw(ck) + (ck.mir ? -0.08 : 0.08); player.pitch = -0.24; // Blick auf Bildschirm (hinten) & Band
   toast(`🧾 Du sitzt an Kasse ${checkouts().indexOf(ck) + 1} · Ware mit gedrückter Maustaste über den Scanner ziehen · Leertaste = Schnell-Scan · E zum Aufstehen`);
   blip(700, 0.06);
 }
@@ -11020,7 +11095,7 @@ function updateHint() {
     else if (t.type === 'mic') h = `🎙 [E] Mikrofon: Durchsage aufnehmen${state.upgrades.speakers ? '' : ' (Lautsprecher fehlen noch – Computer → Ausbau)'}`;
     else if (t.type === 'sign') h = state.open ? '[E] Laden schließen' : '[E] Laden öffnen';
   }
-  if (state.atRegister && (!t || t.type !== 'counterItem')) h = state.atRegister.pay ? '💶 Rückgeld am Bildschirm eingeben: Scheine/Münzen anklicken, dann „Rückgeld geben“ · [E] aufstehen' : '🧾 Kassiermodus · Ware auf dem Band mit gedrückter Maustaste über den Scanner ziehen · [Leertaste] Schnell-Scan · [E] aufstehen';
+  if (state.atRegister && (!t || t.type !== 'counterItem')) h = state.atRegister.pay ? (state.atRegister.pay.card ? '💳 Betrag am Monitor eintippen und bestätigen · [E] aufstehen' : t?.type === 'cashMoney' ? `[Klick] ${fmtC(t.value)} aus der Schublade nehmen` : '💶 Wechselgeld in der Schublade anklicken, dann am Monitor „Kassieren“ · [E] aufstehen') : '🧾 Kassiermodus · Ware auf dem Band mit gedrückter Maustaste über den Scanner ziehen · [Leertaste] Schnell-Scan · [E] aufstehen';
   if (t?.type === 'posScreen' && !state.atRegister) h = '🖥 [E] / Klick: an die Kasse setzen';
   if (state.pushCart) h = Math.hypot(player.x - CART_CORRAL.x, player.z - CART_CORRAL.z) < 3 ? '🛒 [E] Wagen in die Reihe zurückstellen' : '🛒 Wagen schieben → zur Wagenreihe am Eingang · [Q] loslassen';
   if (!h && held) h = '[Q] Karton abstellen';
@@ -11071,6 +11146,7 @@ function primary() {
   if (build.active) { buildClick(); return; }
   const t = target;
   if (t?.type === 'posScreen') { posClick(t); return; }
+  if (t?.type === 'cashMoney') { takeCash(t); return; }
   if (t?.type === 'counterItem') {
     if (state.atRegister && state.atRegister === t.cust.ck) startDrag(t);
     else if (!t.cust.ck || !staffedBy(t.cust.ck)) toast('Setz dich an die Kasse (E) – dann ziehst du die Ware mit gedrückter Maustaste über den Scanner.');
@@ -11166,7 +11242,7 @@ function toggleBuild() {
 const BUILD_CATS = [
   { name: 'Regale', icon: '🗄', items: ['shelf', 'half', 'tall', 'gondola', 'endcap', 'drinks', 'winerack', 'drugshelf', 'produce', 'smallproduce', 'promo', 'dumpbin', 'impulse'] },
   { name: 'Kühlung', icon: '❄', items: ['fridge', 'tallfridge', 'minifridge', 'chest', 'freezer'] },
-  { name: 'Kassen & Theken', icon: '🧾', items: ['checkout', 'ck_express', 'ck_card', 'ck_bulk', 'ck_selfscan', 'bakery', 'deli'] },
+  { name: 'Kassen & Theken', icon: '🧾', items: ['checkout', 'ck_express', 'ck_card', 'ck_bulk', 'ck_selfscan', 'checkout_m', 'ck_express_m', 'ck_card_m', 'ck_bulk_m', 'ck_selfscan_m', 'bakery', 'deli'] },
   { name: 'Deko', icon: '🖼', items: ['lamp', 'decosign', 'bench', 'balloons', 'flag', 'standclock', 'aquarium', 'fountain',
     'xmastree', 'pumpkins', 'easter', 'parasol', 'sanitizer', 'firealarm', 'bin', 'mirror', ...DECO_EXTRA] },
   { name: 'Service & Technik', icon: '♻', items: ['hvac', 'deposit', 'camera'] },
@@ -11275,6 +11351,7 @@ const UNIT_DESC = {
   floormarble: 'Edler Marmor – macht den Laden etwas gemütlicher.',
   floorcheck: 'Schwarz-weißes Schachbrettmuster.',
 };
+for (const [k, v] of Object.entries(CK_TYPES)) if (v.base) UNIT_DESC[k] = `Gespiegelt: Kassiererplatz und Kundenschlange tauschen die Seite. ${UNIT_DESC[v.base] || 'Bandkasse mit Fangbecken.'}`;
 /** Warum kann ein Bauteil gerade nicht gekauft werden? (null = geht) */
 function unitLock(kind) {
   if ((BUILD_LVL[kind] || 1) > level()) return `ab Level ${BUILD_LVL[kind]}`;
@@ -11502,7 +11579,7 @@ let _skinRoles = null;
 const skinRoles = () => _skinRoles ||= new Map([
   [M.shelfBack, 'back'], [UM.drinksBlue, 'back'], [UM.promoRed, 'back'], [UM.candy, 'back'], [UM.drugBack, 'back'], [UM.woodDark, 'woodd'],
   [M.shelf, 'frame'], [UM.wood, 'wood'], [UM.pallet, 'wood'], [M.stripe, 'accent'],
-  [M.fridgeBody, 'body'], [UM.chestBody, 'body'], [M.counter, 'body'], [M.counterTop, 'top'],
+  [M.fridgeBody, 'body'], [UM.chestBody, 'body'], [M.counter, 'body'], [M.counterTop, 'top'], [ckMats().body, 'body'], [ckMats().top, 'top'],
   [rackMat, 'rack'], [M.wall, 'wall'], [MS.sofa, 'uphol'], [MS.chair, 'uphol'],
   [UM.depositBody, 'machine'], [UM.hvacBody, 'machine'], [UM.snackBody, 'machine'], [binMat, 'machine'], [trashMat, 'machine'], [UM.balerBody, 'machine'],
   [MS.locker1, 'lockerA'], [MS.locker2, 'lockerB'], [MS.wood, 'tablewood'], [MS.white, 'kitchen'],
@@ -11761,8 +11838,8 @@ function sellUnit() {
   if ((u.rackSlots || []).some(rs => rs.box)) { toast('Nimm zuerst alle Kartons aus dem Lagerregal', 'bad'); return; }
   if (u.cqueue?.length) { toast('An der Theke warten noch Kunden', 'bad'); return; }
   if (isStationKind(u.kind)) { toast(`${UNIT_NAMES[u.kind]} brauchst du – nur verschieben (${LAGER_ONLY_STATIONS.has(u.kind) ? 'im Lager' : 'Lager oder Büro'})`, 'bad'); return; }
-  if (u.kind === 'checkout') {
-    if (u.id === 'K1') { toast('Die Hauptkasse mit dem Markt-PC kann nicht verkauft werden', 'bad'); return; }
+  if (isCk(u.kind)) {
+    if (u.id === 'K1') { toast('Die Hauptkasse kann nicht verkauft werden', 'bad'); return; }
     if (ckBusy(u)) { toast('An dieser Kasse wird gerade bezahlt', 'bad'); return; }
     if (!ckT(u).self && state.staff.cashier > staffableCks().length - 1) { toast('Entlasse zuerst einen Kassierer (Computer → Personal)', 'bad'); return; }
   }
@@ -12068,6 +12145,7 @@ const BUILD_LVL = { shelf: 1, rack: 1, half: 1, tall: 2, drinks: 2, produce: 2, 
   floorvase: 2, statue: 5, neonsign: 3, umbrellastand: 1, coatrack: 2, lantern: 2, worldglobe: 3, bookcase: 3,
   ceildown: 1, ceilpanel: 1, fluor: 1, ledstrip: 2, spots: 2, pendant: 3, globe: 4, chandelier: 6,
   camera: 3, baler: 4, hvac: 1, mousetrap: 1, smallproduce: 1, endcap: 2, dumpbin: 2, winerack: 3, drugshelf: 3, minifridge: 4, tallfridge: 5, locker: 2, coffeemaker: 2, snackmachine: 3, watercooler: 2, stafftable: 2, staffchair: 2, sofa: 3, wall: 1, wallshort: 1, glasswall: 2, railing: 1, pillar: 2, floorwood: 1, floortile: 1, carpet: 1, floormarble: 3, floorcheck: 2 };
+for (const [k, v] of Object.entries(CK_TYPES)) if (v.base) BUILD_LVL[k] = BUILD_LVL[v.base];
 const SUPPLIERS = [
   { id: 'std',     name: 'Standard',   desc: 'normaler Preis, Lieferung in 1 Std.',   mult: 1.0,  delay: 30,  lvl: 1 }, // 30 s = 1 Spielstunde
   { id: 'express', name: 'Express',    desc: '+25 %, sofort da',                      mult: 1.25, delay: 1,   lvl: 2 },
@@ -12924,7 +13002,11 @@ function update(dt) {
     camera.rotation.set(player.pitch, player.yaw, 0);
   }
   // Beim Sprinten leicht weiteres Sichtfeld – fühlt sich schneller an
-  const fovT = state.atRegister ? 56 : 70 + (playerMoving && playerSprint ? 5 : 0); // an der Kasse leicht herangezoomt: Bildschirm & Band gut lesbar
+  if (cashView > 0 && cashCk) { // aufgerichtet: etwas höher und weiter zurück
+    const a = localToWorld(cashCk, 0, 0), b = localToWorld(cashCk, -0.12, 0);
+    camera.position.x += (b.x - a.x) * cashView; camera.position.z += (b.z - a.z) * cashView; camera.position.y += 0.22 * cashView;
+  }
+  const fovT = state.atRegister ? (cashView > 0 ? 74 : 56) : 70 + (playerMoving && playerSprint ? 5 : 0); // an der Kasse leicht herangezoomt: Bildschirm & Band gut lesbar
   if (Math.abs(camera.fov - fovT) > 0.01) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   if (state.held) state.held.mesh.position.y = -0.38 + Math.sin(player.bob * 0.5) * 0.012;
 
