@@ -171,6 +171,93 @@
     width: 58px; height: 58px; border-radius: 50%; padding: 0; font-size: 14px; }
   .given { font-size: 22px; }
   .given.ok { color: #7ee787; } .given.low { color: #ff7b72; } .given.high { color: #f6c343; }
+  /* ================= Realistische Oberfläche (überschreibt die Grundstile oben) ================= */
+  :root { --ui-bg: rgba(19,21,24,.9); --ui-solid: #1c1f23; --ui-raise: #25292e; --ui-line: rgba(255,255,255,.11);
+    --ui-text: #e8e9ea; --ui-dim: #9aa0a6; --ui-brand: #2f7d4f; --ui-brand2: #6fbf8b; --ui-amber: #d9a441; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ui-text); font-variant-numeric: tabular-nums; color-scheme: dark; }
+  .card { scrollbar-width: thin; scrollbar-color: #4a5057 transparent; }
+  body:has(#computer:not(.hidden)) #toasts { top: auto; bottom: 14px; }   /* Meldungen verdecken sonst „Verlassen“ am PC */
+  #crosshair { width: 4px; height: 4px; margin: -2px 0 0 -2px; box-shadow: 0 0 0 1px rgba(0,0,0,.65); opacity: .85; }
+
+  .panel, #hint, #held, .toast { background: var(--ui-bg); border: 1px solid var(--ui-line); border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.35); backdrop-filter: none; }
+  #hud { border-top: 3px solid var(--ui-brand); }
+  #hud .money { color: #fff; font-weight: 600; font-size: 23px; }
+  #hud .lvl-chip { background: transparent; color: var(--ui-dim); border: 1px solid var(--ui-line); border-radius: 3px; font-weight: 600; }
+  #hud .sub { color: var(--ui-dim); }
+  #hud .pill, #hud .chip { border-radius: 2px; font-weight: 600; }
+  #hud .pill { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+  #hud .stars { color: var(--ui-amber); }
+  #hud .xpbar, #taskPanel .tbar { height: 2px; border-radius: 0; }
+  #hud .xpbar div { background: var(--ui-brand2); }
+  #taskPanel .tbar div { background: var(--ui-amber); }
+  #taskPanel .head { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--ui-dim); }
+  #hint { font-size: 13.5px; bottom: 64px; }
+  .toast { animation-duration: .18s; }
+  .toast.money { color: #c8ecd4; font-weight: 600; }
+  /* Kundendisplay der Kasse */
+  #register { background: #0d1a12; border: 3px solid #2a2d31; border-radius: 3px; color: #8dffb0; font-family: Consolas, "Courier New", monospace;
+    font-weight: 400; letter-spacing: .04em; text-shadow: 0 0 6px rgba(120,255,160,.45); backdrop-filter: none; }
+  /* Kassenbon auf Thermopapier */
+  #regPanel { background: #f4f1e8; color: #1d1d1b; border: 0; border-radius: 1px; width: 280px; padding: 14px 16px 18px;
+    font-family: Consolas, "Courier New", monospace; box-shadow: 0 8px 26px rgba(0,0,0,.45); }
+  #regPanel h3 { color: #1d1d1b; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+  #regPanel .items, #regPanel .sum { border-color: #8a877e; color: #1d1d1b; }
+  #regPanel .keys2, #regPanel .muted { color: #6a675f; }
+  #regPanel [style*="color"] { color: #1d1d1b !important; }
+
+  .overlay { background: rgba(8,9,11,.66); backdrop-filter: blur(3px); }
+  .overlay:not(.hidden) > .card { animation: ovIn .16s ease-out; }
+  .card { background: var(--ui-solid); border: 1px solid var(--ui-line); border-radius: 6px; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+  .card h1 { font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .card h2 { color: var(--ui-dim); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; margin: 22px 0 8px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--ui-line); }
+  .card p, .card li { color: #c3c7cb; }
+  .muted { color: var(--ui-dim); }
+  .keys b, .build-keys b, #buildPanel .build-keys b { background: linear-gradient(#3a3f45, #2c3035); border: 1px solid #4a5057; border-bottom-width: 2px; border-radius: 3px; color: #fff; font-weight: 600; }
+  button { border-radius: 3px; background: var(--ui-brand); font-weight: 600; border: 1px solid rgba(255,255,255,.1); }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: translateY(1px); }
+  button.gray, .tabs button { background: var(--ui-raise); }
+  button.green { background: var(--ui-brand); }
+  button.red { background: #8e3530; }
+  button.big { font-size: 16px; padding: 11px 36px; }
+  input[type=range], input[type=checkbox] { accent-color: var(--ui-brand2); }
+  .set-grid select { background: var(--ui-raise); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 3px; }
+  textarea, input[type=time] { border-radius: 3px !important; }
+
+  table { font-size: 14px; }
+  td, th { border-bottom-color: var(--ui-line); }
+  th { color: var(--ui-dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; background: rgba(255,255,255,.03); }
+  tbody tr:hover td { background: rgba(255,255,255,.035); }
+  td.cat-head { color: var(--ui-text); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--ui-brand); }
+  .slot-row, .summary-row { border-bottom-color: var(--ui-line); }
+  .summary-row { font-size: 15px; }
+  .bar { background: var(--ui-brand); border-radius: 0; }
+
+  /* Startmenü */
+  #start { background: linear-gradient(90deg, rgba(10,11,13,.94) 0%, rgba(10,11,13,.82) 55%, rgba(10,11,13,.4) 100%); justify-content: flex-start; padding-left: 5vw; backdrop-filter: none; }
+  #start .card { max-width: 680px; border-top: 3px solid var(--ui-brand); }
+  #start .card h1 { font-size: 34px; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Büro-PC: Monitor mit Warenwirtschafts-Programm */
+  #computer .card { max-width: 980px; height: 90vh; background: #1a1d21; border: 12px solid #0b0c0d; border-radius: 10px;
+    box-shadow: 0 0 0 1px #34373b, 0 30px 80px rgba(0,0,0,.7); }
+  #computer .pc-sticky { background: #22262b; border-bottom: 1px solid var(--ui-line); padding: 12px 32px 0; }
+  #computer .pc-head h1 { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--ui-dim); }
+  #computer .pc-head .money { color: #fff; font-size: 18px; font-weight: 600; }
+  #computer .tabs { gap: 0; margin: 10px 0 0; }
+  #computer .tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ui-dim); padding: 8px 12px; font-size: 13px; }
+  #computer .tabs button:hover { color: #fff; background: rgba(255,255,255,.05); }
+  #computer .tabs button.active { color: #fff; border-bottom-color: var(--ui-brand2); background: rgba(255,255,255,.06); }
+
+  /* Bauplan */
+  #buildPanel { background: var(--ui-bg); border: 1px solid var(--ui-line); border-top: 3px solid var(--ui-amber); border-radius: 4px; }
+  #buildPanel h3 { color: var(--ui-text); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
+  .cattabs .ct { border-radius: 2px; filter: saturate(.25); }
+  .cattabs .ct.sel { filter: none; background: rgba(217,164,65,.22); outline-color: var(--ui-amber); }
+  .catname, .catalog .ci .k, .cattabs .ct .k { color: var(--ui-amber); }
+  .catalog .ci { border-radius: 2px; }
+  .catalog .ci.sel { background: rgba(217,164,65,.2); outline-color: var(--ui-amber); }
 </style>
 </head>
 <body>
@@ -1117,7 +1204,7 @@ const state = {
   // Temperatur: Thermostat im Büro steuert alle Klima-/Heizgeräte
   thermo: { set: 21, on: true }, storeTemp: 19, dayTempOffset: 0, thermoOpen: false,
   // Alltag, Ereignisse & Fortschritt
-  skinsOwned: {}, totals: {}, hours: { open: 8, close: 20, sundayClosed: false }, restDay: false, coupons: null,
+  skinsOwned: {}, storeLook: {}, totals: {}, hours: { open: 8, close: 20, sundayClosed: false }, restDay: false, coupons: null,
   insured: false, weekProfit: 0, lastInventory: 1, shrinkHidden: {}, achievements: {}, lastInspection: null,
   powerOut: false, pestFreeUntil: 0, theftLog: [],
 };
@@ -1333,6 +1420,7 @@ function makeStructure() {
     for (const c of s.colliders) removeFrom(colliders, c);
     for (const b of s.blockers) removeFrom(blockers, b);
     s.colliders.length = 0; s.blockers.length = 0;
+    s.group.traverse(o => { if (o.userData.baked) o.geometry.dispose(); });   // verschmolzene Geometrien freigeben
     s.group.clear();
   };
   s.box = (w, h, d, x, y, z, mat, o = {}) => box(w, h, d, x, y, z, mat, { ...o, parent: s.group, track: s });
@@ -1360,6 +1448,15 @@ const M = {
 };
 
 /** Weltkoordinaten-Textur (Putz an Wänden, Deckenplatten): unabhängig von der Größe des Bauteils, ohne Streckung. */
+/** Lädt texturen/<name>.jpg als Zeichenfläche (size × size). Passiert nichts, wenn der Browser den Zugriff verbietet. */
+function photo(name, size, fn) {
+  const im = new Image();
+  im.onload = () => {
+    try { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.drawImage(im, 0, 0, size, size); g.getImageData(0, 0, 1, 1); fn(c); }
+    catch (e) { console.warn('Fototextur nicht verfügbar:', e.message); }
+  };
+  im.src = 'texturen/' + name + '.jpg';
+}
 function worldMap(mat, tex, plane, scale) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.wmTex = { value: tex };
@@ -1518,6 +1615,9 @@ const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.45 }
   const swap = (tex, canvas) => { tex.dispose(); tex.image = canvas; tex.needsUpdate = true; };
   const extra = (canvas, base) => { const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat = base.repeat; return t; };
   const apply = (names, fn) => Promise.all(names.map(load)).then(fn).catch(e => console.warn('Fototextur nicht verfügbar:', e.message));
+  apply(['asphalt_02_diff'], ([d]) => swap(asphaltMat.userData.t, toCanvas(d, [74, 1.15])));            // Straßen & Parkplatz
+  apply(['leafy_grass_diff'], ([d]) => swap(grassMat.userData.t, toCanvas(d)));                         // Grünflächen
+  apply(['large_grey_tiles_diff'], ([d]) => swap(paveMat.userData.t, toCanvas(d, [165, 1.1])));      // Gehweg draußen: Steinplatten
   apply(['terrazzo_tiles_diff', 'terrazzo_tiles_nor', 'terrazzo_tiles_rough'], ([d, n, r]) => {     // heller Terrazzoboden
     const fc = toCanvas(d, [168, 1.7]), fg = fc.getContext('2d');
     fg.strokeStyle = 'rgba(70,66,58,0.55)'; fg.lineWidth = 3;                                           // Fugen: 50-cm-Platten
@@ -1586,6 +1686,7 @@ function carExtras() {
   const tex = Array.from({ length: 6 }, (_, i) => mk(`${L[(i * 3) % L.length]} ${A[(i * 5) % A.length]}${A[(i * 7 + 2) % A.length]} ${100 + i * 137 % 899}`));
   _carX = { plateGeo: new THREE.PlaneGeometry(0.52, 0.13), plateTex: tex }; return _carX;
 }
+var carGlassOne = null;
 function buildCar(color, len = 4.2, tall = 1) {
   if (!carBodyGeo) {
     const s = new THREE.Shape(); // Seitenprofil (x = Länge, y = Höhe)
@@ -1603,7 +1704,12 @@ function buildCar(color, len = 4.2, tall = 1) {
   }
   const inner = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.08 });
   inner.add(new THREE.Mesh(carBodyGeo, paint));
-  for (const g of carGlassGeo) { const m = new THREE.Mesh(g, carGlassMat); m.userData.noCast = true; inner.add(m); }
+  if (!carGlassOne) {
+    const P = [], N = [];
+    for (const g of carGlassGeo) { const n = g.index ? g.toNonIndexed() : g; if (!n.attributes.normal) n.computeVertexNormals(); P.push(...n.attributes.position.array); N.push(...n.attributes.normal.array); }
+    carGlassOne = new THREE.BufferGeometry(); carGlassOne.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); carGlassOne.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  }
+  { const m = new THREE.Mesh(carGlassOne, carGlassMat); m.userData.noCast = true; inner.add(m); }
   const wheels = [];
   for (const x of [1.28, -1.3]) for (const z of [-0.8, 0.8]) {
     const w = new THREE.Mesh(carWheelGeo, carTireMat); w.position.set(x, 0.34, z); w.rotation.order = 'YXZ'; inner.add(w);
@@ -1619,7 +1725,7 @@ function buildCar(color, len = 4.2, tall = 1) {
   add(bx, carDarkMat, 0, 0.26, 0).scale.set(3.9, 0.12, 1.45);        // Unterboden
   // Details: Kennzeichen vorn/hinten, Türfugen & Türgriffe, Antenne, Scheibenwischer, Schwellerleisten, Tankdeckel
   const L = carExtras();
-  const plate = (x, ry) => { const m = new THREE.Mesh(L.plateGeo, new THREE.MeshStandardMaterial({ map: L.plateTex[Math.floor(Math.random() * L.plateTex.length)], roughness: 0.4 })); m.position.set(x, 0.47, 0); m.rotation.y = ry; inner.add(m); };
+  const plate = (x, ry) => { const pi = Math.floor(Math.random() * L.plateTex.length); L.plateMats ||= []; const m = new THREE.Mesh(L.plateGeo, L.plateMats[pi] ||= new THREE.MeshStandardMaterial({ map: L.plateTex[pi], roughness: 0.4 })); m.position.set(x, 0.47, 0); m.rotation.y = ry; inner.add(m); };
   plate(2.19, Math.PI / 2); plate(-2.2, -Math.PI / 2);
   for (const z of [-0.952, 0.952]) {
     for (const x of [0.5, -0.66]) add(bx, carDarkMat, x, 0.82, z).scale.set(0.012, 0.52, 0.012);           // Türfugen
@@ -1632,6 +1738,7 @@ function buildCar(color, len = 4.2, tall = 1) {
   inner.rotation.y = -Math.PI / 2;   // Front → +z
   inner.scale.set(1, 1, 1);
   const outer = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.order = 'YXZ'; tilt.add(inner); outer.add(tilt); outer.scale.set(1, tall, len / 4.2);
+  outer.userData.bake = [inner, new Set(wheels.flatMap(w => [w.tire, w.rim]))];     // wird nach dem Laden verschmolzen
   outer.userData.wheels = wheels; outer.userData.tilt = tilt;
   return outer;
 }
@@ -1676,7 +1783,13 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
     const draw = em => (g, w, h) => {
       g.fillStyle = em ? '#000' : f.wall; g.fillRect(0, 0, w, h);
       if (!em) {
-        if (f.kind === 'brick') {
+        if (f.photo && f.kind !== 'brick') {
+          g.globalCompositeOperation = 'soft-light'; g.fillStyle = g.createPattern(f.photo, 'repeat'); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';   // Wandfarbe bleibt, Foto liefert nur die Struktur
+          if (f.kind === 'concrete') { g.strokeStyle = 'rgba(40,42,44,0.35)'; g.lineWidth = 2; for (let x = 0; x < w; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }
+        } else if (f.kind === 'brick' && f.photo) {
+          g.fillStyle = g.createPattern(f.photo, 'repeat'); g.fillRect(0, 0, w, h);
+          g.globalCompositeOperation = 'multiply'; g.fillStyle = fi > 3 ? '#b9a9a4' : '#f2e6e0'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+        } else if (f.kind === 'brick') {
           for (let row = 0, y = 0; y < h; row++, y += 8) for (let x = -(row % 2) * 12; x < w; x += 24) { const v = Math.floor(Math.random() * 26 - 13); g.fillStyle = `rgba(${v > 0 ? '255,230,200' : '30,10,5'},${Math.abs(v) / 90})`; g.fillRect(x + 1, y + 1, 22, 6); }
           g.strokeStyle = 'rgba(225,218,204,0.55)'; g.lineWidth = 1.4; for (let y = 0; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
         } else if (f.kind === 'concrete') {
@@ -1718,6 +1831,8 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
       }
     };
     const map = canvasTex(TXW, TXH, draw(false)), emi = canvasTex(TXW, TXH, draw(true));
+    const wallPhoto = { brick: 'red_brick_diff', plaster: 'white_plaster_02_diff', concrete: 'concrete_wall_008_diff' }[f.kind];      // Fotowand, sobald geladen: Fassade neu zeichnen
+    if (wallPhoto) photo(wallPhoto, 192, c => { f.photo = c; draw(false)(map.image.getContext('2d'), TXW, TXH); map.needsUpdate = true; });
     for (const t of [map, emi]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
     const m = new THREE.MeshStandardMaterial({ map, emissiveMap: emi, emissive: 0xffffff, emissiveIntensity: 0, roughness: f.kind === 'glass' ? 0.25 : 0.85, metalness: f.kind === 'glass' ? 0.35 : 0 });
     city.mats.push(m); return m;
@@ -1900,7 +2015,12 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
       for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(40,40,40,0.55)'; g.beginPath(); g.ellipse(rn() * w, rn() * h, 3 + rn() * 5, 1.5, rn() * 3.14, 0, 7); g.fill(); }
     });
     leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.repeat.set(3, 2);
-    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: leafTex, bumpMap: leafTex, bumpScale: 0.9 });
+    const leafHoles = canvasTex(256, 256, (g, w, h) => {                      // Lücken zwischen den Blättern (weiß = sichtbar)
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; let s = 29; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 1100; i++) { g.beginPath(); g.ellipse(rn() * w, rn() * h, 4 + rn() * 7, 2 + rn() * 3, rn() * 3.14, 0, 7); g.fill(); }
+    });
+    leafHoles.wrapS = leafHoles.wrapT = THREE.RepeatWrapping;
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, map: leafTex, bumpMap: leafTex, bumpScale: 0.9, alphaMap: leafHoles, alphaTest: 0.5, side: THREE.DoubleSide });
     window.__windU = window.__windU || { value: 0 };
     crownMat.onBeforeCompile = sh => {                       // Wind: Baumkronen wiegen sich leicht (höher = stärker)
       sh.uniforms.uWind = window.__windU;
@@ -1917,6 +2037,7 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
     };
     const crown = new THREE.InstancedMesh(blobGeo, crownMat, n * BLOBS);
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.24, 1, 9).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x5a4331, roughness: 1 }), n);
+    photo('bark_brown_02_diff', 256, c => { const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(2, 3); trunk.material.map = tx; trunk.material.color.set(0xd8cfc4); trunk.material.needsUpdate = true; });
     const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
     spots.forEach(([x, z], i) => {
       const th = rr(2.6, 4.2), s = rr(0.85, 1.25), hue = rr(0.2, 0.28), lig = rr(0.17, 0.27);
@@ -2005,9 +2126,14 @@ const city = { night: 0, cars: [], mats: [], lampMat: null };
   }
   // --- Sträucher an den Grundstücksgrenzen (links, rechts, hinten) ---
   {
-    const bushMat = new THREE.MeshStandardMaterial({ color: 0x3a7a3c, roughness: 1 });
-    for (let z = -46; z <= 34; z += 3) { for (const x of [-37, 39]) { const s = new THREE.Mesh(new THREE.SphereGeometry(rr(0.55, 0.9), 8, 6), bushMat); s.position.set(x + rr(-0.3, 0.3), 0.4, z); scene.add(s); } }
-    for (let x = -34; x <= 36; x += 3) { const s = new THREE.Mesh(new THREE.SphereGeometry(rr(0.55, 0.9), 8, 6), bushMat); s.position.set(x, 0.4, -46.6); scene.add(s); }
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x3a7a3c, roughness: 1 }), bushGeo = new THREE.SphereGeometry(1, 8, 6), at = new THREE.Object3D();
+    const hedge = list => { const m = new THREE.InstancedMesh(bushGeo, bushMat, list.length);   // eine Hecke = ein Zeichenaufruf
+      list.forEach(([x, z, r], i) => { at.position.set(x, 0.4, z); at.scale.setScalar(r); at.updateMatrix(); m.setMatrixAt(i, at.matrix); });
+      m.computeBoundingSphere(); scene.add(m); };
+    const left = [], right = [], back = [];
+    for (let z = -46; z <= 34; z += 3) { for (const [x, list] of [[-37, left], [39, right]]) { const r = rr(0.55, 0.9); list.push([x + rr(-0.3, 0.3), z, r]); } }
+    for (let x = -34; x <= 36; x += 3) back.push([x, -46.6, rr(0.55, 0.9)]);
+    hedge(left); hedge(right); hedge(back);
   }
 
   // --- Fließender Verkehr auf der Ringstraße und den äußeren Straßen ---
@@ -2051,10 +2177,17 @@ function bendJoints(P, cs, G0, amp) {
 }
 function updateCityPeople(dt) {
   if (!cityPeople.length) initCityPeople();
+  if (GLB.ready) { const c = cityPeople.find(x => !x.P.glb && !x.noGlb); if (c) {      // je Bild einen Passanten gegen eine realistische Figur tauschen (statt ca. 80 Einzelteilen)
+    GLB.cap++; const P = glbPerson({});                                                // zusätzlicher Platz: Kunden behalten ihr Kontingent
+    if (P) { scene.remove(c.P.group); P.group.position.copy(c.P.group.position); scene.add(P.group); c.P = P; } else { GLB.cap--; c.noGlb = true; }
+  } }
   for (const c of cityPeople) {
     c.s = (c.s + c.dir * c.v * dt + c.len) % c.len; c.ph += dt * c.v * 5.4;
     let d = c.s, i = 0;
     for (; i < c.pts.length; i++) { const a = c.pts[i], b = c.pts[(i + 1) % c.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { const t = d / l, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; const x = a[0] + (b[0] - a[0]) * t - dz * c.off, z = a[1] + (b[1] - a[1]) * t + dx * c.off; c.P.group.position.set(x, 0.12, z); c.P.group.rotation.y = Math.atan2(dx * c.dir, dz * c.dir); break; } d -= l; }
+    c.P.group.visible = Math.hypot(c.P.group.position.x - player.x, c.P.group.position.z - player.z) < 50;     // weit entfernte Passanten weder zeichnen noch bewegen
+    if (!c.P.group.visible) continue;
+    if (c.P.glb) { c.P.glb.update(dt, true, c); continue; }              // realistische Figur: eigene Laufanimation
     const sn = Math.sin(c.ph), cs = Math.cos(c.ph), amp = 0.3 + 0.2 * clamp(c.v / 1.5, 0, 1.7), sw = sn * amp;
     c.legBase ??= c.P.legL.position.y;
     c.P.legL.rotation.x = sn * amp * (sn > 0 ? 1.18 : 0.78); c.P.legR.rotation.x = -sn * amp * (-sn > 0 ? 1.18 : 0.78);
@@ -2276,7 +2409,8 @@ function updateCity(dt) {
     if (c.t > 140) c.t = -140; else if (c.t < -140) c.t = 140;
     if (c.l.axis === 'x') { c.g.position.set(c.t, 0, c.l.c); c.g.rotation.y = c.l.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
     else { c.g.position.set(c.l.c, 0, c.t); c.g.rotation.y = c.l.dir > 0 ? 0 : Math.PI; }
-    animateCar(c.g, c.v, dt, 0);                                    // Verkehr: Räder drehen sich
+    c.g.visible = Math.hypot(c.g.position.x - player.x, c.g.position.z - player.z) < 85;
+    if (c.g.visible) animateCar(c.g, c.v, dt, 0);                    // Verkehr: Räder drehen sich
   }
 }
 // =====================================================================
@@ -2381,7 +2515,7 @@ function shadowTick(dt) {
     sun.target.position.set(0, 0, 0).addScaledVector(right, a).addScaledVector(up2, b).addScaledVector(dir, c); }
   sun.position.copy(sun.target.position).add(SUN_OFF);
   sun.target.updateMatrixWorld();
-  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;   // jedes Bild: bewegte Personen & Kamera bleiben mit ihrem Schatten synchron
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (shadowFrame++ & 1) === 0;   // nur jedes zweite Bild: spart viel Rechenzeit, bei Gehtempo nicht sichtbar
 }
 // Plumbob: grüner Diamant über dem Personal – Farbe zeigt die Zufriedenheit
 const PLUMB_GEO = new THREE.OctahedronGeometry(0.1).scale(0.8, 1.5, 0.8);
@@ -2487,6 +2621,7 @@ const pylonMat = new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIn
   g.fillStyle = '#233'; g.font = 'bold 30px "Segoe UI", sans-serif'; g.fillText('Täglich frisch', w / 2, 100); g.font = '26px "Segoe UI", sans-serif'; g.fillText('8 – 20 Uhr', w / 2, 140); g.fillText('Parkplatz ▸', w / 2, 178);
 }) });
 let rolltorMesh = null, doorOpen = 0;
+let lookHook = null;                                   // legt nach jedem Neubau die Laden-Designs wieder auf (siehe applyStoreLook)
 /** Baut Wände, Böden, Decken und Lieferzone passend zur aktuellen Gebäudegröße (neu) auf. */
 function buildShell() {
   shell.clear();
@@ -2680,6 +2815,8 @@ function buildShell() {
     const pylon = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), pylonMat); pylon.position.set(-15, 5.2, 36.7); shell.add(pylon);
     b(3.4, 2.4, 0.12, -15, 5.2, 36.58, M.dark);
   }
+  bakeStatic(shell.group, new Set([rolltorMesh]));          // Hunderte Einzelteile → ein Mesh je Material
+  lookHook?.();
 }
 buildShell();
 
@@ -2695,7 +2832,13 @@ function doorSign(text, color, x) {
 }
 const personalSign = doorSign('PERSONAL', '#6d597a', -7.5);
 doorSign('LAGER', '#c77d0a', 10.3);
-const doorMat = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.6), new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 1 }));
+// Schmutzfangmatte: gerippte Fasern mit Gummirand (Farbe und Relief)
+const matTex = canvasTex(512, 272, (g, w, h) => {
+  g.fillStyle = '#17181a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b3e44'; g.fillRect(16, 16, w - 32, h - 32);
+  for (let i = 0; i < 16000; i++) { const v = 30 + Math.random() * 100 | 0; g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(16 + Math.random() * (w - 34), 16 + Math.random() * (h - 34), 1 + Math.random(), 2 + Math.random() * 3); }
+  g.fillStyle = 'rgba(0,0,0,0.38)'; for (let y = 24; y < h - 24; y += 14) g.fillRect(16, y, w - 32, 5);
+});
+const doorMat = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.6), new THREE.MeshStandardMaterial({ map: matTex, bumpMap: matTex, bumpScale: 1.5, roughness: 1 }));
 doorMat.rotation.x = -Math.PI / 2; doorMat.position.set(0, 0.005, 13.1); scene.add(doorMat);
 
 // Ladenschild außen
@@ -3382,6 +3525,11 @@ function buildSpecialUnit(unit, kind, o) {
     unit.lightMesh = box(W - 0.3, 0.02, 0.04, 0, 0.8, -D / 2 + 0.1, M.fridgeLight, o);
     box(W - 0.1, 0.02, D - 0.1, 0, H + 0.01, 0, freezerGlassMat, o);
     box(W, 0.05, 0.06, 0, H + 0.02, 0, M.frame, o);
+    for (const z of [D / 2 - 0.025, -D / 2 + 0.025]) box(W + 0.02, 0.05, 0.07, 0, H + 0.015, z, steelMat, o);       // Alurahmen
+    for (const x of [-W / 2 + 0.025, -1, 1, W / 2 - 0.025]) box(0.05, 0.04, D - 0.06, x, H + 0.015, 0, steelMat, o);
+    for (const x of [-1.5, -0.5, 0.5, 1.5]) box(0.3, 0.025, 0.035, x, H + 0.045, 0.2, gasketMat, o);                  // Schiebegriffe
+    box(W + 0.04, 0.07, D + 0.04, 0, 0.62, 0, gasketMat, o);                                                          // Stoßleiste
+    coolerGrille(o, W - 0.6, D / 2 + 0.008);
     addHeader(grp, '🧊 KÜHLTRUHE', '#154360', 1.6, 1.05, D / 2 - 0.02);
   } else if (kind === 'bakery' || kind === 'deli') {
     // Bedientheke: Sockel, gläserne Vitrine mit zwei Auslagen, Arbeitsplatte hinten
@@ -3502,9 +3650,10 @@ function buildSpecialUnit(unit, kind, o) {
       b.position.set(x, 0.43 + h, (i % 2 ? 0.07 : -0.07)); grp.add(b);
     }
   } else if (kind === 'bench') {
-    for (let i = 0; i < 4; i++) box(1.45, 0.04, 0.1, 0, 0.45, -0.18 + i * 0.12, UM.wood, o);
-    for (let i = 0; i < 3; i++) box(1.45, 0.08, 0.03, 0, 0.62 + i * 0.12, -0.25, UM.wood, o);
-    for (const x of [-0.65, 0.65]) { box(0.05, 0.45, 0.5, x, 0.225, 0, M.dark, o); box(0.05, 0.45, 0.05, x, 0.68, -0.25, M.dark, o); }
+    const pg = new THREE.Group(); grp.add(pg);
+    for (let i = 0; i < 4; i++) box(1.45, 0.04, 0.1, 0, 0.45, -0.18 + i * 0.12, UM.wood, { ...o, parent: pg });
+    for (let i = 0; i < 3; i++) box(1.45, 0.08, 0.03, 0, 0.62 + i * 0.12, -0.25, UM.wood, { ...o, parent: pg });
+    for (const x of [-0.65, 0.65]) { box(0.05, 0.45, 0.5, x, 0.225, 0, M.dark, { ...o, parent: pg }); box(0.05, 0.45, 0.05, x, 0.68, -0.25, M.dark, { ...o, parent: pg }); }
   } else if (kind === 'aquarium') {
     box(1.3, 0.8, 0.55, 0, 0.4, 0, UM.woodDark, o);
     box(1.26, 0.6, 0.5, 0, 1.12, 0, UM.aquaWater, o);
@@ -3638,12 +3787,12 @@ function buildSpecialUnit(unit, kind, o) {
     unit.innerMesh = box(W - 0.1, H - 0.25, 0.02, 0, H / 2, -D / 2 + 0.06, M.fridgeInner, o);
     for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) box(0.06, H, D, x, H / 2, 0, M.fridgeBody, o);
     box(W, 0.15, D, 0, 0.055, 0, M.fridgeBody, o);
-    for (const ly of (tall ? LEVELS_TALL : [0.2, 0.62, 1.04, 1.46]).slice(1)) box(W - 0.1, 0.03, D - 0.05, 0, ly - 0.015, -0.02, M.shelf, o);
+    coolerShelves(o, W, D, (tall ? LEVELS_TALL : [0.2, 0.62, 1.04, 1.46]).slice(1));
     box(W, 0.3, D, 0, H + 0.15, 0, M.fridgeBody, o);
     unit.lightMesh = box(W - 0.2, 0.03, 0.08, 0, H - 0.05, 0.25, M.fridgeLight, o);
-    box(W - 0.1, H - 0.2, 0.02, 0, H / 2 + 0.05, D / 2 - 0.01, M.fridgeGlass, o);
-    for (const x of tall ? [-W / 2 + 0.05, -1, 0, 1, W / 2 - 0.05] : [-W / 2 + 0.05, W / 2 - 0.05]) box(0.05, H - 0.2, 0.04, x, H / 2 + 0.05, D / 2 - 0.01, M.frame, o);
-    if (!tall) box(0.03, 0.5, 0.04, W / 2 - 0.15, 1.1, D / 2 + 0.02, M.frame, o); // Griff
+    coolerDoors(grp, o, W, 0.18, H - 0.01, D / 2 - 0.01, tall ? 4 : 1, M.fridgeGlass);
+    coolerGrille(o, W - 0.3, D / 2 + 0.008);
+    box(W, 0.02, D + 0.02, 0, H + 0.01, 0, steelMat, o); box(W, 0.02, D + 0.02, 0, H + 0.295, 0, steelMat, o);
     const hd = new THREE.Mesh(new THREE.PlaneGeometry(tall ? 2.4 : 1.0, tall ? 0.26 : 0.2), headerMatFor(tall ? '❄ FRISCHE KÜHLUNG' : '🥤 EISKALT', '#1f618d'));
     hd.position.set(0, H + 0.15, D / 2 + 0.005); grp.add(hd);
   } else if (kind === 'smallproduce') {
@@ -3715,13 +3864,15 @@ function buildSpecialUnit(unit, kind, o) {
     for (const dx of [-0.19, 0.19]) for (const dz of [-0.19, 0.19]) box(0.05, 0.012, 0.05, dx, 0.006, dz, rubberMat, o);   // Gleiter
     for (let k = 0; k < 3; k++) box(0.4, 0.07, 0.015, 0, 0.58 + k * 0.1, -0.22, MS.chair, o);
   } else if (kind === 'sofa') {
-    box(2.2, 0.42, 0.85, 0, 0.21, 0.02, MS.sofa, o);
-    box(2.2, 0.55, 0.2, 0, 0.65, -0.33, MS.sofa, o);
-    for (const x of [-1.0, 1.0]) box(0.2, 0.62, 0.85, x, 0.31, 0.02, MS.sofa, o);
-    for (const x of [-0.45, 0.45]) box(0.85, 0.08, 0.6, x, 0.46, 0.07, UM.cushion, o);
-    for (const x of [-0.45, 0.45]) { const bc = box(0.8, 0.38, 0.14, x, 0.75, -0.21, UM.cushion, o); bc.rotation.x = -0.18; }        // Rückenkissen
-    const pil = box(0.34, 0.34, 0.1, -0.85, 0.62, 0.1, UM.cushion, o); pil.rotation.set(0.25, 0.5, 0.3);                           // Zierkissen
-    for (const x of [-1.0, 1.0]) for (const z of [-0.3, 0.3]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.1, 8), MS.wood); lg.position.set(x, 0.05, z); grp.add(lg); }  // Holzfüße
+    const pg = new THREE.Group(); grp.add(pg);
+    box(2.2, 0.42, 0.85, 0, 0.21, 0.02, MS.sofa, { ...o, parent: pg });
+    box(2.2, 0.55, 0.2, 0, 0.65, -0.33, MS.sofa, { ...o, parent: pg });
+    for (const x of [-1.0, 1.0]) box(0.2, 0.62, 0.85, x, 0.31, 0.02, MS.sofa, { ...o, parent: pg });
+    for (const x of [-0.45, 0.45]) box(0.85, 0.08, 0.6, x, 0.46, 0.07, UM.cushion, { ...o, parent: pg });
+    for (const x of [-0.45, 0.45]) { const bc = box(0.8, 0.38, 0.14, x, 0.75, -0.21, UM.cushion, { ...o, parent: pg }); bc.rotation.x = -0.18; }        // Rückenkissen
+    const pil = box(0.34, 0.34, 0.1, -0.85, 0.62, 0.1, UM.cushion, { ...o, parent: pg }); pil.rotation.set(0.25, 0.5, 0.3);                           // Zierkissen
+    for (const x of [-1.0, 1.0]) for (const z of [-0.3, 0.3]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.1, 8), MS.wood); lg.position.set(x, 0.05, z); pg.add(lg); }  // Holzfüße
+    propify(pg, 'sofa', 0.9);
   } else if (kind === 'hvac') {
     // Klima-/Heizgerät (Standgerät): kühlt oder heizt – gesteuert vom Thermostat im Büro
     const body = box(0.8, 1.9, 0.38, 0, 0.95, 0, UM.hvacBody, o);
@@ -3771,6 +3922,40 @@ function buildSpecialUnit(unit, kind, o) {
 //  Deckenlampen (Baumenü, Taste L): Modelle + gemeinsame Leuchtmaterialien (bei Stromausfall aus)
 // ---------------------------------------------------------------------
 const lampMetal = new THREE.MeshStandardMaterial({ color: 0xcfd3d8, metalness: 0.9, roughness: 0.3 });
+// Gebürsteter Edelstahl (Kassen, Kühlmöbel)
+const steelMat = (() => {
+  const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d4d7d9'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '90,95,100'},${Math.random() * 0.22})`; g.fillRect(Math.random() * w - 30, Math.random() * h, 20 + Math.random() * 90, 1); } });
+  return new THREE.MeshStandardMaterial({ map: t, color: 0xc9cdd1, metalness: 0.85, roughness: 0.36 });
+})();
+const gasketMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.75 });
+const priceRailMat = new THREE.MeshStandardMaterial({ color: 0xe8e9ea, roughness: 0.35 });
+/** Glastüren eines Kühlmöbels: je Tür Alurahmen, schwarze Dichtung und durchgehender Stangengriff. */
+function coolerDoors(grp, o, W, y0, y1, z, n, glass) {
+  const dw = (W - 0.1) / n, h = y1 - y0, cy = (y0 + y1) / 2;
+  box(W - 0.1, h, 0.008, 0, cy, z - 0.005, glass, o);
+  for (let i = 0; i < n; i++) {
+    const cx = -(W - 0.1) / 2 + dw * (i + 0.5);
+    for (const s of [-1, 1]) {
+      box(0.032, h, 0.03, cx + s * (dw / 2 - 0.018), cy, z + 0.008, steelMat, o);
+      box(0.008, h - 0.06, 0.012, cx + s * (dw / 2 - 0.038), cy, z + 0.004, gasketMat, o);
+      box(dw - 0.068, 0.04, 0.03, cx, cy + s * (h / 2 - 0.02), z + 0.008, steelMat, o);
+      box(dw - 0.08, 0.008, 0.012, cx, cy + s * (h / 2 - 0.045), z + 0.004, gasketMat, o);
+    }
+    const side = i % 2 ? -1 : 1, hx = cx + side * (dw / 2 - 0.075), len = Math.min(1.1, h * 0.6);     // Griffe paarweise zur Mitte
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 12), lampMetal); bar.position.set(hx, cy, z + 0.065); grp.add(bar);
+    for (const s of [-1, 1]) box(0.022, 0.03, 0.05, hx, cy + s * (len / 2 - 0.05), z + 0.042, gasketMat, o);
+  }
+  for (let i = 0; i <= n; i++) box(0.016, h - 0.12, 0.016, -(W - 0.1) / 2 + dw * i + (i === 0 ? 0.03 : i === n ? -0.03 : 0), cy, z - 0.09, M.fridgeLight, o);   // senkrechte LED-Leisten
+}
+/** Fachböden mit Preisschiene vorn. */
+function coolerShelves(o, W, D, levels) {
+  for (const ly of levels) { box(W - 0.1, 0.022, D - 0.14, 0, ly - 0.011, -0.04, M.shelf, o); box(W - 0.12, 0.042, 0.012, 0, ly - 0.022, D / 2 - 0.105, priceRailMat, o); box(W - 0.12, 0.012, 0.014, 0, ly - 0.022, D / 2 - 0.103, gasketMat, o); }
+}
+/** Lüftungsgitter im Sockel. */
+function coolerGrille(o, w, z) {
+  box(w, 0.11, 0.02, 0, 0.075, z, gasketMat, o);
+  for (let i = 0; i < 7; i++) box(w - 0.04, 0.006, 0.012, 0, 0.036 + i * 0.013, z + 0.012, steelMat, o);
+}
 const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.92, roughness: 0.3 });
 const btnGrey = new THREE.MeshStandardMaterial({ color: 0x7b808a, roughness: 0.4 });
 const btnRed = new THREE.MeshStandardMaterial({ color: 0xc0201a, emissive: 0x801010, emissiveIntensity: 0.6, roughness: 0.35 });
@@ -3887,7 +4072,12 @@ function addUnit(cx, cz, theta, kind, id) {
     const counter = box(1.0, 0.92, 3.2, 0, 0.46, 0, M.counter, o);
     counter.userData = { type: 'blocker' }; blockers.push(counter); unit.blockers.push(counter);
     box(1.06, 0.04, 3.26, 0, 0.94, 0, M.counterTop, o);
-    box(0.55, 0.02, 1.7, 0.1, 0.965, 0.65, beltRubber, o);                                   // Gummiband mit Rillen
+    // Verkleidung: Edelstahlkante, Blechfelder mit Fugen, Rammschutz und dunkler Sockel
+    for (const x of [-0.532, 0.532]) { box(0.016, 0.05, 3.28, x, 0.938, 0, steelMat, o); box(0.045, 0.05, 3.24, Math.sign(x) * 0.52, 0.66, 0, gasketMat, o); box(0.012, 0.11, 3.2, Math.sign(x) * 0.505, 0.055, 0, gasketMat, o); }
+    for (const z of [-1.632, 1.632]) { box(1.07, 0.05, 0.016, 0, 0.938, z, steelMat, o); box(1.04, 0.05, 0.045, 0, 0.66, Math.sign(z) * 1.62, gasketMat, o); box(1.0, 0.11, 0.012, 0, 0.055, Math.sign(z) * 1.605, gasketMat, o); }
+    for (const x of [-0.506, 0.506]) for (let i = 0; i < 4; i++) box(0.012, 0.47, 0.74, x, 0.37, -1.17 + i * 0.78, steelMat, o);
+    for (const x of [-0.52, 0.52]) for (const z of [-1.62, 1.62]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.94, 12), steelMat); post.position.set(x, 0.47, z); grp.add(post); }   // runde Eckprofile
+    box(0.55, 0.02, 1.7, 0.1, 0.965, 0.65, beltRubber, o);                                  // Gummiband mit Rillen
     for (const z of [-0.2, 1.5]) { const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.58, 14).rotateZ(Math.PI / 2), lampMetal); rl.position.set(0.1, 0.968, z); grp.add(rl); }   // Umlenkrollen
     for (const x of [-0.2, 0.4]) box(0.02, 0.035, 1.78, x, 0.975, 0.65, lampMetal, o);        // Seitenschienen
     box(0.04, 0.12, 0.05, 0.1, 1.0, 0.0, lampBlack, o);                                       // Trennstab für Kundenwaren (Warentrenner)
@@ -3981,24 +4171,14 @@ function addUnit(cx, cz, theta, kind, id) {
     box(0.06, H, D, -W / 2 + 0.03, H / 2, 0, M.fridgeBody, o);
     box(0.06, H, D, W / 2 - 0.03, H / 2, 0, M.fridgeBody, o);
     box(W, 0.15, D, 0, 0.055, 0, M.fridgeBody, o);
-    for (const ly of LEVELS.slice(1)) box(W - 0.1, 0.03, D - 0.05, 0, ly - 0.015, -0.02, M.shelf, o);
+    coolerShelves(o, W, D, LEVELS.slice(1));
     box(W, 0.3, D, 0, H + 0.15, 0, M.fridgeBody, o);
     unit.lightMesh = box(W - 0.2, 0.03, 0.08, 0, H - 0.05, 0.25, M.fridgeLight, o);
     const header = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.26), frz ? freezerHeaderMat : headerMat);
     header.position.set(0, H + 0.15, D / 2 + 0.005); grp.add(header);
-    // Glastüren
-    box(W - 0.1, H - 0.2, 0.02, 0, H / 2 + 0.05, D / 2 - 0.01, frz ? freezerGlassMat : M.fridgeGlass, o);
-    for (const x of [-W / 2 + 0.05, -1, 0, 1, W / 2 - 0.05]) box(0.05, H - 0.2, 0.04, x, H / 2 + 0.05, D / 2 - 0.01, M.frame, o);
-    // Details: Chromgriffe mit Abstandshaltern, Türdichtung, LED-Leisten innen, Lüftungsgitter, Temperaturanzeige
-    for (const dx of [-1.475, -0.5, 0.5, 1.475]) {
-      const hx = dx - Math.sign(dx) * 0.38;
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.72, 12), lampMetal); bar.position.set(hx, 1.1, D / 2 + 0.055); grp.add(bar);
-      for (const hy of [0.8, 1.4]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.045, 8).rotateX(Math.PI / 2), lampMetal); st.position.set(hx, hy, D / 2 + 0.03); grp.add(st); }
-    }
-    box(W - 0.1, 0.022, 0.025, 0, 0.19, D / 2 - 0.01, M.dark, o); box(W - 0.1, 0.022, 0.025, 0, H - 0.01, D / 2 - 0.01, M.dark, o);   // Dichtung oben & unten
-    for (const x of [-W / 2 + 0.11, W / 2 - 0.11]) box(0.02, H - 0.55, 0.02, x, H / 2 - 0.02, D / 2 - 0.13, M.fridgeLight, o);        // LED-Leisten
-    box(W - 0.5, 0.1, 0.02, 0, 0.075, D / 2 + 0.012, M.dark, o);
-    for (let i = 0; i < 12; i++) box(W - 0.56, 0.008, 0.012, 0, 0.04 + i * 0.008, D / 2 + 0.024, lampMetal, o);                        // Lüftungslamellen
+    coolerDoors(grp, o, W, 0.18, H - 0.01, D / 2 - 0.01, 4, frz ? freezerGlassMat : M.fridgeGlass);
+    coolerGrille(o, W - 0.5, D / 2 + 0.008);
+    box(W, 0.02, D + 0.02, 0, H + 0.01, 0, steelMat, o); box(W, 0.02, D + 0.02, 0, H + 0.295, 0, steelMat, o);   // Zierleisten an der Blende
     box(0.2, 0.07, 0.015, W / 2 - 0.3, 0.3, D / 2 + 0.018, fridgeDisplayMat, o);                                                      // Temperaturanzeige
   }
 
@@ -4513,6 +4693,7 @@ function buildColdRoom() {
     bb(0.62, 0.24, 0.05, 2.6, WH - 0.4, 13.6, dk);
     // (Desinfektionsspender, Feuermelder, Mülleimer und Panoramaspiegel sind jetzt Bauteile in der Kategorie Deko)
   }
+  bakeStatic(coldStruct.group);
   if (!state.upgrades.coldroom) return;
   const b = coldStruct.box, T = 0.15, zf = COLD_BOUNDS.maxZ + T / 2;
   b(1.8, WH, T, -1.0, WH / 2, zf, coldWallMat, { collide: true, block: true });
@@ -4535,6 +4716,7 @@ function buildColdRoom() {
   b(0.5, 0.2, 0.4, 2.2, WH - 0.25, -21.7, M.dark); b(0.46, 0.02, 0.36, 2.2, WH - 0.36, -21.7, M.frame);
   const frost = coldStruct.add(new THREE.Mesh(new THREE.PlaneGeometry(4.5, 3.4), frostMat));
   frost.rotation.x = -Math.PI / 2; frost.position.set(0.35, 0.004, -20.3);
+  bakeStatic(coldStruct.group);
 }
 const inColdRoom = (x, z) => state.upgrades.coldroom && x > COLD_BOUNDS.minX && x < COLD_BOUNDS.maxX && z > COLD_BOUNDS.minZ && z < COLD_BOUNDS.maxZ;
 
@@ -6648,17 +6830,18 @@ function clusterGeo(src, cells) {
 }
 /** Äpfel, Zitronen und Bananen aus Fotoscans (Poly Haven, CC0) statt Kugeln und Kapseln. */
 async function realFruit() {
-  for (const [id, model] of [['apple', 'food_apple_01'], ['lemon', 'lemon'], ['banana', 'bananas']]) {
+  for (const [id, model, cells] of [['apple', 'food_apple_01', 11], ['lemon', 'lemon', 11], ['banana', 'bananas', 16], ['bioapple', 'food_apple_01', 11], ['biobanana', 'bananas', 16],
+    ['onion', 'yellow_onion', 11], ['croissant', 'croissant', 15], ['bun', 'hamburger_buns', 11]]) {
     try {
       const p = PRODUCTS.find(x => x.id === id), gltf = await GLB.loader.loadAsync(`modelle/${model}/${model}.gltf`);
       const meshes = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
       // eine einzelne Frucht nehmen (bei mehreren Teilen das kleinste, also nicht das ganze Büschel)
       const vol = m => { const s = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); return s.x * s.y * s.z; };
       const src = meshes.sort((a, b) => vol(a) - vol(b))[0];
-      const geo = clusterGeo(src.geometry.clone().applyMatrix4(src.matrixWorld), id === 'banana' ? 16 : 11);
+      const geo = clusterGeo(src.geometry.clone().applyMatrix4(src.matrixWorld), cells);
       geo.computeBoundingBox();
       let s = geo.boundingBox.getSize(new THREE.Vector3());
-      if (id === 'banana' && s.z > s.x) { geo.rotateY(Math.PI / 2); geo.computeBoundingBox(); s = geo.boundingBox.getSize(new THREE.Vector3()); } // längs ins Fach
+      if (/banana|croissant/.test(id) && s.z > s.x) { geo.rotateY(Math.PI / 2); geo.computeBoundingBox(); s = geo.boundingBox.getSize(new THREE.Vector3()); } // längs ins Fach
       const c = geo.boundingBox.getCenter(new THREE.Vector3()); geo.translate(-c.x, -c.y, -c.z);
       const f = Math.max(...p.size) / Math.max(s.x, s.y, s.z); geo.scale(f, f, f); geo.translate(0, (s.y * f - p.size[1]) / 2, 0);   // liegt auf dem Boden auf
       const m = src.material; glbShrink(m.map, 512); glbShrink(m.normalMap, 512);
@@ -6669,9 +6852,10 @@ async function realFruit() {
   }
 }
 // ---- Fotomodelle für Deko und Körbe (Poly Haven, CC0): ersetzen die gebauten Ersatzteile, sobald geladen ----
-const PROP_MODELS = { plant: 'potted_plant_02', bin: 'metal_trash_can', extinguisher: 'korean_fire_extinguisher_01' };
+const PROP_MODELS = { sofa: 'sofa_02', plant: 'potted_plant_02', bin: 'metal_trash_can', extinguisher: 'korean_fire_extinguisher_01' };
 /** Gruppe vormerken: Inhalt wird durch das Modell mit Höhe h ersetzt. (Wird auch schon beim Aufbau des Ladens aufgerufen.) */
 function propify(group, key, h) {
+  group.userData.propKey = key;
   const P = (window.__props ||= { ready: {}, wait: {} });
   group.traverse(o => { if (o.isMesh) o.userData.noBake = true; });
   if (P.ready[key]) fillProp(group, P.ready[key], h);
@@ -6682,6 +6866,11 @@ function fillProp(group, M, h) {
   const m = M.scene.clone(true), f = h / M.size.y;
   m.scale.multiplyScalar(f); m.position.set(-M.center.x * f, -M.min.y * f, -M.center.z * f);
   group.clear(); group.add(m);
+  const role = { sofa: 'uphol', bin: 'machine' }[group.userData.propKey];
+  if (role) {
+    m.traverse(o => { if (o.isMesh) o.userData.skinRole = role; });
+    for (let p = group.parent; p; p = p.parent) { const u = units.find(x => x.group === p); if (u) { if (u.skin) applySkin(u, u.skin); break; } }   // Design war schon gewählt
+  }
 }
 async function loadProps() {
   const P = (window.__props ||= { ready: {}, wait: {} });
@@ -6725,7 +6914,15 @@ async function glbLoad(key) {
   }
   const box = new THREE.Box3().setFromObject(sc), h = Math.max(0.5, box.max.y - box.min.y);
   const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
+  await warmUp(sc);
   GLB.models[key] = { scene: sc, clips, scale: height / h, yOff: -box.min.y, key };
+}
+async function warmUp(obj) {
+  try {
+    const texs = new Set(); obj.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (m[k]) texs.add(m[k]); });
+    for (const t of texs) { renderer.initTexture(t); await new Promise(r => setTimeout(r, 16)); }     // eine Textur je Bild
+    renderer.setRenderTarget(post.main); const done = renderer.compileAsync(obj, camera, scene); renderer.setRenderTarget(null); await done;
+  } catch (e) { console.warn('Vorladen:', e.message || e); }
 }
 function glbPick(o) {
   if (o.hood) return 'dieb';
@@ -7200,30 +7397,54 @@ const cartGripMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness:
 const basketPlastic = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.42, alphaMap: holeTex, alphaTest: 0.5, side: THREE.DoubleSide });
 const basketSolid = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.42 });
 const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
-function makeCart() {
-  const g = new THREE.Group(), o = { parent: g };
-  const wall = (w, h, x, y, z, ry, rx = 0, rep = [3, 2]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cartWireMat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); g.add(m); return m; };
-  wall(0.5, 0.68, 0, 0.42, 0, 0, -Math.PI / 2);                                       // Boden (Gitter)
-  wall(0.68, 0.3, -0.25, 0.57, 0, Math.PI / 2); wall(0.68, 0.3, 0.25, 0.57, 0, Math.PI / 2);   // Seiten
-  wall(0.5, 0.3, 0, 0.57, 0.34, 0); wall(0.5, 0.3, 0, 0.57, -0.34, 0);                // Vorder-/Rückseite
-  for (const [x, z] of [[-0.25, -0.34], [0.25, -0.34], [-0.25, 0.34], [0.25, 0.34]]) box(0.016, 0.34, 0.016, x, 0.57, z, lampMetal, o);   // Eckpfosten
-  box(0.52, 0.016, 0.016, 0, 0.72, 0.34, lampMetal, o); box(0.52, 0.016, 0.016, 0, 0.72, -0.34, lampMetal, o);
-  box(0.016, 0.016, 0.69, -0.25, 0.72, 0, lampMetal, o); box(0.016, 0.016, 0.69, 0.25, 0.72, 0, lampMetal, o);
-  box(0.5, 0.03, 0.03, 0, 0.93, -0.42, cartGripMat, o);                               // Kunststoff-Griff
-  for (const x of [-0.22, 0.22]) { box(0.016, 0.24, 0.016, x, 0.81, -0.4, lampMetal, o); const bar = box(0.016, 0.016, 0.1, x, 0.72, -0.38, lampMetal, o); }
-  box(0.5, 0.016, 0.016, 0, 0.27, 0.0, lampMetal, o); box(0.016, 0.016, 0.62, -0.2, 0.27, 0, lampMetal, o); box(0.016, 0.016, 0.62, 0.2, 0.27, 0, lampMetal, o);   // Untergestell
-  box(0.12, 0.05, 0.04, 0.0, 0.9, -0.36, lampBlack, o);                               // Pfandschloss
-  box(0.34, 0.012, 0.2, 0, 0.72, -0.24, cartGripMat, o);                              // Kindersitz-Klappe
-  for (const x of [-0.1, 0.1]) box(0.012, 0.012, 0.2, x, 0.735, -0.24, lampMetal, o);
-  box(0.46, 0.012, 0.012, 0, 0.5, 0.34, lampMetal, o); box(0.46, 0.012, 0.012, 0, 0.62, 0.34, lampMetal, o);   // Querstreben vorn
-  box(0.2, 0.012, 0.012, 0, 0.34, 0.0, lampMetal, o);
-  box(0.11, 0.07, 0.005, 0.12, 0.62, -0.345, lampWhite, o);                           // Werbeschild am Rahmen
-  for (const x of [-0.2, 0.2]) for (const z of [-0.28, 0.28]) {
-    box(0.016, 0.2, 0.016, x, 0.18, z, lampMetal, o);
-    const fork = box(0.05, 0.03, 0.04, x, 0.095, z, lampBlack, o);
-    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 14).rotateZ(Math.PI / 2), rubberMat); wh.position.set(x, 0.05, z); g.add(wh);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.034, 8).rotateZ(Math.PI / 2), lampMetal); hub.position.set(x, 0.05, z); g.add(hub);
+// Einkaufswagen: echter Drahtkorb (einzelne Stäbe, nach vorn/unten verjüngt), Chromrohr-Fahrgestell; alle Teile je Farbe zu einer Geometrie verschmolzen
+let cartGeos = null;
+function buildCartGeos() {
+  const chrome = [], black = [], red = [], UP = new THREE.Vector3(0, 1, 0), V = a => new THREE.Vector3(...a);
+  const rod = (a, b, r = 0.0035, list = chrome, seg = 5) => {
+    const A = V(a), d = V(b).sub(A), len = d.length();
+    const g = new THREE.CylinderGeometry(r, r, len, seg, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())); g.translate(...A.addScaledVector(d, len / 2).toArray());
+    list.push([g, 0]);
+  };
+  const path = (pts, r, list = chrome) => { for (let i = 1; i < pts.length; i++) rod(pts[i - 1], pts[i], r, list, 8); for (const q of pts) list.push([new THREE.SphereGeometry(r, 8, 6).translate(...q), 0]); };
+  // Korb: unten (B) schmaler als oben (T)
+  const B = [[-0.18, 0.43, -0.29], [0.18, 0.43, -0.29], [0.17, 0.46, 0.31], [-0.17, 0.46, 0.31]];
+  const T = [[-0.25, 0.74, -0.34], [0.25, 0.74, -0.34], [0.22, 0.72, 0.39], [-0.22, 0.72, 0.39]];
+  const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+  path([...T, T[0]], 0.011); path([...B, B[0]], 0.007);
+  for (let s = 0; s < 4; s++) {
+    const n = (s % 2) ? 13 : 10;
+    for (let i = 0; i <= n; i++) rod(mix(B[s], B[(s + 1) % 4], i / n), mix(T[s], T[(s + 1) % 4], i / n));
+    for (const f of [0.36, 0.7]) rod(mix(B[s], T[s], f), mix(B[(s + 1) % 4], T[(s + 1) % 4], f), 0.004);
   }
+  for (let i = 1; i < 8; i++) rod(mix(B[0], B[1], i / 8), mix(B[3], B[2], i / 8));      // Boden
+  for (let i = 1; i < 5; i++) rod(mix(B[0], B[3], i / 5), mix(B[1], B[2], i / 5));
+  for (const s of [-1, 1]) {
+    path([[s * 0.2, 0.11, -0.3], [s * 0.23, 0.74, -0.35], [s * 0.23, 0.93, -0.43]], 0.013);      // hintere Holme bis zum Griff
+    path([[s * 0.2, 0.11, -0.3], [s * 0.17, 0.2, -0.2], [s * 0.17, 0.2, 0.26], [s * 0.19, 0.11, 0.3]], 0.013);   // Unterrahmen
+    path([[s * 0.17, 0.2, 0.2], [s * 0.17, 0.455, 0.27]], 0.011);
+  }
+  for (let i = 0; i < 4; i++) rod([-0.17, 0.2, -0.16 + i * 0.12], [0.17, 0.2, -0.16 + i * 0.12], 0.004);   // untere Ablage
+  rod([-0.23, 0.93, -0.43], [0.23, 0.93, -0.43], 0.011);
+  rod([-0.19, 0.93, -0.43], [0.19, 0.93, -0.43], 0.019, red, 12);                                   // Griffhülle
+  for (const x of [-0.235, 0.235]) black.push([new THREE.BoxGeometry(0.03, 0.04, 0.045).translate(x, 0.93, -0.43), 0]);
+  black.push([new THREE.BoxGeometry(0.07, 0.035, 0.045).translate(0, 0.9, -0.425), 0]);             // Pfandschloss
+  red.push([new THREE.BoxGeometry(0.34, 0.17, 0.012).rotateX(-0.2).translate(0, 0.645, -0.318), 0]);   // Kindersitz-Klappe
+  for (const [x, y, z] of [...T]) black.push([new THREE.BoxGeometry(0.035, 0.035, 0.035).translate(x, y, z), 0]);   // Eckschoner
+  for (const x of [-0.2, 0.2]) for (const z of [-0.3, 0.3]) {                                       // Lenkrollen
+    chrome.push([new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10).translate(x, 0.115, z), 0]);
+    for (const dx of [-0.022, 0.022]) chrome.push([new THREE.BoxGeometry(0.006, 0.065, 0.03).translate(x + dx, 0.083, z + 0.008), 0]);
+    black.push([new THREE.TorusGeometry(0.042, 0.016, 8, 18).rotateY(Math.PI / 2).translate(x, 0.058, z + 0.015), 0]);
+    chrome.push([new THREE.CylinderGeometry(0.028, 0.028, 0.026, 12).rotateZ(Math.PI / 2).translate(x, 0.058, z + 0.015), 0]);
+  }
+  const join = list => { const g = mergeGroups(list); g.clearGroups(); return g; };
+  return { chrome: join(chrome), black: join(black), red: join(red) };
+}
+function makeCart() {
+  cartGeos ||= buildCartGeos();
+  const g = new THREE.Group();
+  for (const [geo, mat] of [[cartGeos.chrome, lampMetal], [cartGeos.black, rubberMat], [cartGeos.red, cartGripMat]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
   return g;
 }
 // Einkaufskorb: gerundete, nach oben weitere Kunststoffwanne mit Schlitzen, Wulstrand, Rippen und zwei schwarzen Klappbügeln
@@ -7239,13 +7460,14 @@ const basketGeo = (() => {
   return { wall, rim: tube(0.19, 0.011), mid: tube(0.065, 0.005), foot: tube(0.014, 0.008), handles: [handle(1), handle(-1)], bottom, ribs };
 })();
 const basketHandleMat = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.45 });
+let basketParts = null;
 function makeBasket() {
-  const g = new THREE.Group(), add = (geo, mat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; g.add(m); };
-  add(basketGeo.wall, basketPlastic);
-  add(basketGeo.bottom, basketSolid, 0.012);
-  for (const k of ['rim', 'mid', 'foot']) add(basketGeo[k], basketSolid);
-  for (const r of basketGeo.ribs) add(r, basketSolid);
-  for (const h of basketGeo.handles) add(h, basketHandleMat);
+  basketParts ||= (() => {
+    const join = list => { const g = mergeGroups(list.map(x => [x, 0])); g.clearGroups(); return g; }, B = basketGeo;
+    return [[B.wall, basketPlastic], [join([B.bottom.clone().translate(0, 0.012, 0), B.rim, B.mid, B.foot, ...B.ribs]), basketSolid], [join(B.handles), basketHandleMat]];
+  })();
+  const g = new THREE.Group();
+  for (const [geo, mat] of basketParts) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
   return g;
 }
 const isExpired = s => !!(s.product && s.items.length && (s.forceExpired || (s.product.shelfLife && s.batchDay != null && state.day - s.batchDay >= s.product.shelfLife)));
@@ -9587,7 +9809,7 @@ function saveGame(manual) {
       money: state.money, day: state.day, minutes: state.minutes, closing: state.closing,
       reputation: state.reputation, stats: state.stats,
       upgrades: state.upgrades, staff: state.staff,
-      units: units.map(u => [u.id, u.kind, u.x, u.z, u.theta, u.broken ? Math.round(u.brokenT || 1) : 0, u.bottles || 0, u.kind === 'baler' ? [u.pressCount, u.bales] : 0, isRackKind(u.kind) && u.allow?.size ? [...u.allow] : 0, u.skin || 0]), unitCounter, skinsOwned: Object.keys(state.skinsOwned),
+      units: units.map(u => [u.id, u.kind, u.x, u.z, u.theta, u.broken ? Math.round(u.brokenT || 1) : 0, u.bottles || 0, u.kind === 'baler' ? [u.pressCount, u.bales] : 0, isRackKind(u.kind) && u.allow?.size ? [...u.allow] : 0, u.skin || 0]), unitCounter, skinsOwned: Object.keys(state.skinsOwned), storeLook: state.storeLook,
       team: workers.filter(w => w.role !== 'leaving').map(w => [w.role, w.name, w.shift || 'full', Math.round((w.xp || 0) * 10) / 10, Math.round(w.happy ?? 60), w.hireDay ?? state.day, w.labelTask ? 1 : 0]),
       staffFurn: true,
       regulars: state.regulars.map(r => ({ ...r, inStore: false })), wishes: state.wishes, event: state.event, rival: state.rival,
@@ -9641,6 +9863,7 @@ function loadGame(d) {
     // Gespeichertes Layout: Standard-Regale ersetzen
     for (const u of units.slice()) destroyUnit(u);
     state.skinsOwned = {}; for (const id of d.skinsOwned || []) if (FURN_SKINS[id]) state.skinsOwned[id] = true;
+    state.storeLook = {}; for (const [g, id] of Object.entries(d.storeLook || {})) if (FURN_SKINS[id]?.group === g) state.storeLook[g] = id;
     for (const [id, kind, x, z, theta, broken, bottles, press, allow, skin] of d.units) {
       if (!UNIT_DIMS[kind]) continue;
       const u = addUnit(x, z, theta, kind, id);
@@ -9657,7 +9880,7 @@ function loadGame(d) {
     Object.assign(state.upgrades, d.upgrades);
     migrateCctv();
     state.announcements = Array.isArray(d.announcements) ? d.announcements.slice(0, 6).map((a, i) => ({ id: +a.id || i + 1, text: String(a.text || '').slice(0, 160), min: Math.max(0, Math.min(1439, +a.min || 720)) })) : [];
-    buildShell(); buildColdRoom(); buildSecurity(); buildOffices(); buildPA(); setStaffRoom(!!state.upgrades.staffRoom); buildEntranceGear(); buildParking(); // Gebäude passend zu den Erweiterungen
+    buildShell(); buildColdRoom(); buildSecurity(); buildOffices(); buildPA(); setStaffRoom(!!state.upgrades.staffRoom); buildEntranceGear(); buildParking(); applyStoreLook(); // Gebäude passend zu den Erweiterungen
     rebuildNav();
     ensureStations(); // ältere Spielstände: Werkzeug-Stationen ins Lager stellen
   } else {
@@ -10009,13 +10232,14 @@ function renderComputer() {
       <p class="muted">Je gemütlicher, desto öfter gibt es einen Stern mehr (jetzt ${Math.round(decoScore() / 25 * 100)} %). Deko kaufst du mit dem Bauplan im Büro.</p>`;
   } else if (tab === 'designs') {
     const own = Object.keys(state.skinsOwned).length;
-    h = `<p class="muted">Mit Designs gibst du Regalen, Kassen und mehr einen neuen Look. Hier <b>kaufst</b> du sie einmalig – <b>anwenden</b> kannst du sie beliebig oft mit dem <b>Bauplan</b> (Büro-Schreibtisch): Bauplan nehmen → Taste <b>0</b> → Möbel anschauen → Mausrad wählt das Design, Klick wendet es an, <b>Shift+Klick</b> gilt für alle gleichen Möbel. Der Look ändert nichts am Spiel – er sieht nur schön aus.</p>
+    h = `<p class="muted">Mit Designs gibst du Regalen, Kassen und mehr einen neuen Look. Hier <b>kaufst</b> du sie einmalig – <b>anwenden</b> kannst du sie beliebig oft mit dem <b>Bauplan</b> (Büro-Schreibtisch): Bauplan nehmen → Taste <b>0</b> → Möbel anschauen → Mausrad wählt das Design, Klick wendet es an, <b>Shift+Klick</b> gilt für alle gleichen Möbel. <b>Boden, Wände und Fassade</b> (ganz unten) wendest du direkt hier an. Der Look ändert nichts am Spiel – er sieht nur schön aus.</p>
       <div class="summary-row"><span>Deine Designs</span><b>${own} / ${Object.keys(FURN_SKINS).length}</b></div>
       ${Object.entries(SKIN_GROUPS).map(([gid, G]) => `<h2>${G.icon} ${G.name}</h2>
-        <table><tr><th>Design</th><th>Farben</th><th>Preis</th><th></th></tr>${skinsOf(gid).map(id => { const sk = FURN_SKINS[id], owned = state.skinsOwned[id];
+        <table><tr><th>Design</th><th>Muster</th><th>Preis</th><th></th></tr>${skinsOf(gid).map(id => { const sk = FURN_SKINS[id], owned = state.skinsOwned[id];
           const used = units.filter(u => u.skin === id).length;
+          if (G.store) { const on = state.storeLook[gid] === id; return `<tr><td><b>${sk.name}</b></td><td>${skinSwatch(sk, 26)}</td><td>${fmt(sk.price)}</td><td>${on ? `✔ Aktiv <button data-look="" data-grp="${gid}">Standard</button>` : owned ? `<button data-look="${id}" data-grp="${gid}">Anwenden</button>` : sk.lvl > L ? lockTxt(sk.lvl) : `<button data-skin="${id}" ${state.money < sk.price ? 'disabled' : ''}>Kaufen</button>`}</td></tr>`; }
           return `<tr><td><b>${sk.name}</b>${used ? ` <span class="muted small">· an ${used} Möbel</span>` : ''}</td>
-            <td>${Object.values(sk.colors).map(c => `<span style="display:inline-block;width:18px;height:18px;border-radius:4px;margin-right:3px;vertical-align:middle;background:#${c.toString(16).padStart(6, '0')};border:1px solid rgba(255,255,255,.35)"></span>`).join('')}</td>
+            <td>${skinSwatch(sk, 26)}</td>
             <td>${fmt(sk.price)}</td>
             <td>${owned ? '✔ Gekauft' : sk.lvl > L ? lockTxt(sk.lvl) : `<button data-skin="${id}" ${state.money < sk.price ? 'disabled' : ''}>Kaufen</button>`}</td></tr>`; }).join('')}</table>`).join('')}`;
   } else if (tab === 'awards') {
@@ -10164,6 +10388,7 @@ $('computer').addEventListener('click', e => {
   }
   else if (d.contract) setContract(d.contract, +d.d);
   else if (d.skin) buySkin(d.skin);
+  else if (d.look !== undefined) setStoreLook(d.grp, d.look);
   else if (d.inv) doInventory();
   else if (d.train) { const w = workers[+d.train]; if (w) trainWorker(w); }
   else if (d.ins) { state.insured = !state.insured; toast(state.insured ? `🛡 Versicherung abgeschlossen (${fmt(INSURANCE_DAY)}/Tag)` : 'Versicherung gekündigt'); }
@@ -11072,6 +11297,10 @@ const SKIN_GROUPS = {
   seating:  { name: 'Sofa & Stühle',   icon: '🛋', test: k => k === 'sofa' || k === 'staffchair' },
   service:  { name: 'Technik & Service', icon: '⚙', test: k => ['deposit', 'hvac', 'snackmachine', 'cardbin', 'trashbin', 'baler'].includes(k) },
   staffroom: { name: 'Personalraum',   icon: '☕', test: k => ['locker', 'stafftable', 'coffeemaker', 'watercooler'].includes(k) },
+  // Gebäude (kein Möbel): wird direkt am Büro-PC angewendet
+  floor:     { name: 'Ladenboden',     icon: '🟫', test: () => false, store: true },
+  storewall: { name: 'Ladenwände innen', icon: '🏠', test: () => false, store: true },
+  facade:    { name: 'Außenfassade',   icon: '🏪', test: () => false, store: true },
 };
 const skinGroupOf = k => Object.keys(SKIN_GROUPS).find(g => SKIN_GROUPS[g].test(k)) || null;
 // colors je Rolle: back/frame/accent (Regale), body/top (Kühlung, Kassen, Theken), wood (Theken), rack, wall, uphol
@@ -11154,7 +11383,120 @@ const FURN_SKINS = {
   st_green:  { group: 'staffroom', name: 'Grünes Büro',   price: 80, lvl: 2, colors: { lockerA: 0x82e0aa, lockerB: 0x27ae60, wood: 0x7d9f6f, kitchen: 0xd5f5e3 } },
   st_warm:   { group: 'staffroom', name: 'Warmes Holz',   price: 90, lvl: 3, colors: { lockerA: 0xd7ccc8, lockerB: 0xa1887f, wood: 0xb9855a, kitchen: 0xfff3e0 } },
   st_dark:   { group: 'staffroom', name: 'Dunkel & Edel', price: 120, lvl: 5, colors: { lockerA: 0x566573, lockerB: 0x2c3e50, wood: 0x3e2723, kitchen: 0x34495e } },
+  // --- Foto-Designs (echte Materialfotos von Poly Haven): tex = Foto je Farbschlüssel, colors = Tönung ---
+  sh_f_walnut: { group: 'shelves', name: 'Foto: Nussbaum',      price: 180, lvl: 3, colors: { back: 0x9a7a62, frame: 0xc9a88c, accent: 0x3b2a1c }, tex: { back: 'black_walnut_veneer_01', frame: 'black_walnut_veneer_01' } },
+  sh_f_oak:    { group: 'shelves', name: 'Foto: Eiche',         price: 160, lvl: 2, colors: { back: 0xffffff, frame: 0xffffff, accent: 0x5d4326 }, tex: { back: 'oak_veneer_01', frame: 'oak_veneer_01' } },
+  sh_f_vintage:{ group: 'shelves', name: 'Foto: Landhaus',      price: 200, lvl: 4, colors: { back: 0xd8d8d8, frame: 0xffffff, accent: 0x2b2b2b }, tex: { back: 'wood_planks_grey', frame: 'wood_table_worn' } },
+  sh_f_brick:  { group: 'shelves', name: 'Foto: Loft-Ziegel',   price: 190, lvl: 5, colors: { back: 0xffffff, frame: 0x2f3336, accent: 0xd4ac0d }, tex: { back: 'red_brick' } },
+  co_f_blue:   { group: 'cooling', name: 'Foto: Blaublech',     price: 170, lvl: 3, colors: { body: 0xffffff }, tex: { body: 'blue_metal_plate' }, metal: 0.45, rough: 0.45 },
+  co_f_green:  { group: 'cooling', name: 'Foto: Retro-Blech',   price: 170, lvl: 4, colors: { body: 0xffffff }, tex: { body: 'green_metal_rust' }, metal: 0.4, rough: 0.5 },
+  co_f_wood:   { group: 'cooling', name: 'Foto: Holzverkleidung', price: 200, lvl: 5, colors: { body: 0xd0ac8c }, tex: { body: 'black_walnut_veneer_01' } },
+  ck_f_marble: { group: 'checkout', name: 'Foto: Kalkstein',    price: 220, lvl: 3, colors: { body: 0xb89476, top: 0xffffff }, tex: { body: 'black_walnut_veneer_01', top: 'marble_01' }, rough: 0.3 },
+  ck_f_granite:{ group: 'checkout', name: 'Foto: Granit & Eiche', price: 220, lvl: 4, colors: { body: 0xffffff, top: 0xffffff }, tex: { body: 'oak_veneer_01', top: 'granite_tile' }, rough: 0.35 },
+  ck_f_terra:  { group: 'checkout', name: 'Foto: Terrazzo',     price: 200, lvl: 2, colors: { body: 0x2f4f4f, top: 0xffffff }, tex: { top: 'terrazzo_tiles' }, rough: 0.3 },
+  ct_f_panel:  { group: 'counters', name: 'Foto: Kassettenholz', price: 220, lvl: 4, colors: { wood: 0xffffff, body: 0xffffff, top: 0xffffff }, tex: { wood: 'wooden_panels', body: 'wooden_panels', top: 'marble_01' } },
+  ct_f_rustic: { group: 'counters', name: 'Foto: Rustikal',     price: 200, lvl: 3, colors: { wood: 0xffffff, body: 0xffffff, top: 0xffffff }, tex: { wood: 'wood_table_worn', body: 'wood_table_worn', top: 'granite_tile' } },
+  rk_f_blue:   { group: 'racks', name: 'Foto: Blaustahl',       price: 140, lvl: 2, colors: { rack: 0xffffff }, tex: { rack: 'blue_metal_plate' }, metal: 0.5, rough: 0.45 },
+  rk_f_green:  { group: 'racks', name: 'Foto: Werkstattgrün',   price: 140, lvl: 3, colors: { rack: 0xffffff }, tex: { rack: 'green_metal_rust' }, metal: 0.45, rough: 0.5 },
+  rk_f_plate:  { group: 'racks', name: 'Foto: Riffelblech',     price: 160, lvl: 4, colors: { rack: 0xffffff }, tex: { rack: 'metal_plate' }, metal: 0.55, rough: 0.5 },
+  wl_f_brick:  { group: 'walls', name: 'Foto: Backstein',       price: 160, lvl: 2, colors: { wall: 0xffffff, accent: 0x5d2a20 }, tex: { wall: 'red_brick' } },
+  wl_f_white:  { group: 'walls', name: 'Foto: Weißer Ziegel',   price: 170, lvl: 3, colors: { wall: 0xffffff, accent: 0x34495e }, tex: { wall: 'white_bricks' } },
+  wl_f_stone:  { group: 'walls', name: 'Foto: Bruchstein',      price: 200, lvl: 4, colors: { wall: 0xffffff, accent: 0x5d4326 }, tex: { wall: 'rustic_stone_wall' } },
+  wl_f_panel:  { group: 'walls', name: 'Foto: Holzvertäfelung', price: 210, lvl: 5, colors: { wall: 0xffffff, accent: 0xd4ac0d }, tex: { wall: 'wooden_panels' } },
+  wl_f_plaster:{ group: 'walls', name: 'Foto: Toskana-Putz',    price: 150, lvl: 2, colors: { wall: 0xfff0d0, accent: 0xa0522d }, tex: { wall: 'yellow_plaster' } },
+  wl_f_concrete:{ group: 'walls', name: 'Foto: Sichtbeton',     price: 150, lvl: 3, colors: { wall: 0xffffff, accent: 0xf1c40f }, tex: { wall: 'concrete_wall_008' } },
+  se_f_leather:{ group: 'seating', name: 'Foto: Leder Braun',   price: 160, lvl: 3, colors: { uphol: 0xffffff }, tex: { uphol: 'brown_leather' }, rough: 0.55 },
+  se_f_cream:  { group: 'seating', name: 'Foto: Leder Creme',   price: 170, lvl: 4, colors: { uphol: 0xfff4e0 }, tex: { uphol: 'leather_white' }, rough: 0.55 },
+  se_f_denim:  { group: 'seating', name: 'Foto: Jeansstoff',    price: 130, lvl: 2, colors: { uphol: 0xffffff }, tex: { uphol: 'denim_fabric' } },
+  se_f_velvet: { group: 'seating', name: 'Foto: Samt Rot',      price: 180, lvl: 5, colors: { uphol: 0xffffff }, tex: { uphol: 'velour_velvet' } },
+  sv_f_blue:   { group: 'service', name: 'Foto: Blaublech',     price: 150, lvl: 3, colors: { machine: 0xffffff }, tex: { machine: 'blue_metal_plate' }, metal: 0.45, rough: 0.45 },
+  sv_f_green:  { group: 'service', name: 'Foto: Industriegrün', price: 150, lvl: 4, colors: { machine: 0xffffff }, tex: { machine: 'green_metal_rust' }, metal: 0.4, rough: 0.5 },
+  st_f_wood:   { group: 'staffroom', name: 'Foto: Werkstatt',   price: 200, lvl: 4, colors: { lockerA: 0xffffff, lockerB: 0xc8c8c8, wood: 0xffffff, kitchen: 0xffffff }, tex: { lockerA: 'blue_metal_plate', lockerB: 'blue_metal_plate', wood: 'wood_table_worn', kitchen: 'marble_01' } },
 };
+// --- Laden-Designs: Boden, Wände des Verkaufsraums, Außenfassade ---
+for (const [id, group, name, price, lvl, color, tex, rough] of [
+  ['fl_parquet', 'floor', 'Foto: Eichenparkett', 400, 2, 0xffffff, 'wood_floor', 0.45],
+  ['fl_checker', 'floor', 'Foto: Schachbrett-Marmor', 500, 3, 0xffffff, 'floor_tiles_06', 0.25],
+  ['fl_terracotta', 'floor', 'Foto: Terrakotta', 400, 3, 0xffffff, 'brown_floor_tiles', 0.55],
+  ['fl_granite', 'floor', 'Foto: Granit', 550, 4, 0xffffff, 'granite_tile', 0.25],
+  ['fl_marble', 'floor', 'Foto: Kalkstein', 650, 5, 0xffffff, 'marble_01', 0.25],
+  ['sw_cream', 'storewall', 'Warmes Creme', 150, 1, 0xf0dfba],
+  ['sw_sage', 'storewall', 'Salbeigrün', 150, 2, 0xb8ccb0],
+  ['sw_brick', 'storewall', 'Foto: Backstein', 400, 3, 0xffffff, 'red_brick'],
+  ['sw_white', 'storewall', 'Foto: Weißer Ziegel', 400, 3, 0xffffff, 'white_bricks'],
+  ['sw_plaster', 'storewall', 'Foto: Toskana-Putz', 350, 2, 0xfff0d0, 'yellow_plaster'],
+  ['sw_panel', 'storewall', 'Foto: Holzvertäfelung', 600, 5, 0xffffff, 'wooden_panels'],
+  ['fa_sand', 'facade', 'Blech Sandgelb', 200, 2, 0xe3cf9c],
+  ['fa_anthra', 'facade', 'Blech Anthrazit', 250, 3, 0x555b63],
+  ['fa_brick', 'facade', 'Foto: Klinker', 600, 3, 0xffffff, 'red_brick'],
+  ['fa_stone', 'facade', 'Foto: Naturstein', 700, 4, 0xffffff, 'rustic_stone_wall'],
+  ['fa_wood', 'facade', 'Foto: Holzschalung', 650, 4, 0xffffff, 'wood_planks_grey'],
+]) FURN_SKINS[id] = { group, name, price, lvl, colors: { c: color }, ...(tex ? { tex: { c: tex }, rough: rough ?? 0.8 } : {}) };
+
+const storeWallCache = new Map();
+/** Wandmaterial nur für den Verkaufsraum: Wandteile werden von Lager & Büro mitbenutzt, deshalb entscheidet die Weltposition, welche Seite das Design bekommt. */
+function storeWallMat(id, maxX) {
+  const key = id + '|' + maxX;
+  if (!storeWallCache.has(key)) {
+    const sk = FURN_SKINS[id], plaster = M.wall.userData.wm, tex = sk.tex ? skinTex(sk.tex.c) : plaster;
+    const scale = (sk.tex ? SKIN_TEX_SCALE[sk.tex.c] || 1 : 0.34).toFixed(4);
+    const m = M.wall.clone(); m.color.setHex(0xffffff);
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { swTex: { value: tex }, swBase: { value: plaster }, swTint: { value: new THREE.Color(sk.colors.c) }, swPlain: { value: new THREE.Color(0xf3efe6) }, swMaxX: { value: maxX + 0.05 } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSwP;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvSwP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D swTex;\nuniform sampler2D swBase;\nuniform vec3 swTint;\nuniform vec3 swPlain;\nuniform float swMaxX;\nvarying vec3 vSwP;')
+        .replace('#include <map_fragment>', `{ bool inside = vSwP.x > -12.05 && vSwP.x < swMaxX && vSwP.z > -14.05 && vSwP.z < 14.05;
+  vec2 uvT = vec2(vSwP.x + vSwP.z, vSwP.y);
+  vec3 a = swTint * texture2D(swTex, uvT * ${scale}).rgb, b = swPlain * texture2D(swBase, uvT * 0.34).rgb;
+  diffuseColor.rgb *= inside ? a : b; }`);
+    };
+    m.customProgramCacheKey = () => 'storewall' + scale;
+    storeWallCache.set(key, m);
+  }
+  return storeWallCache.get(key);
+}
+/** Gewählte Laden-Designs auf die Gebäudehülle legen. */
+function applyStoreLook() {
+  const L = state.storeLook, fl = FURN_SKINS[L.floor], fa = FURN_SKINS[L.facade];
+  const variant = (orig, sk) => { if (!sk) return orig; const m = skinMat(orig, sk.colors.c, sk.tex?.c, sk); if (sk.tex) m.normalMap = null; return m; };
+  shell.group.traverse(o => {
+    if (!o.isMesh) return;
+    const base = o.userData.lookBase || (o.material === floorMat ? 'floor' : o.material === M.wall ? 'storewall' : o.material === cladMat ? 'facade' : null);
+    if (!base) return;
+    o.userData.lookBase = base;
+    o.material = base === 'floor' ? variant(floorMat, fl) : base === 'facade' ? variant(cladMat, fa)
+      : FURN_SKINS[L.storewall] ? storeWallMat(L.storewall, storeMaxX()) : M.wall;
+  });
+}
+lookHook = applyStoreLook;
+function setStoreLook(grp, id) {
+  if (id && (!state.skinsOwned[id] || FURN_SKINS[id]?.group !== grp)) return;
+  if (id) state.storeLook[grp] = id; else delete state.storeLook[grp];
+  applyStoreLook(); blip(660, 0.05);
+}
+// Kacheln je Meter für die Foto-Designs
+const SKIN_TEX_SCALE = { wood_floor: 0.5, floor_tiles_06: 0.5, brown_floor_tiles: 0.6, red_brick: 0.8, white_bricks: 0.6, rustic_stone_wall: 0.55, wooden_panels: 0.45, yellow_plaster: 0.5, concrete_wall_008: 0.4,
+  black_walnut_veneer_01: 1.1, oak_veneer_01: 1.1, wood_planks_grey: 1, wood_table_worn: 1, marble_01: 1, granite_tile: 1, terrazzo_tiles: 1.2,
+  blue_metal_plate: 0.8, green_metal_rust: 0.8, metal_plate: 1.8, brown_leather: 1.4, leather_white: 1.6, denim_fabric: 1.2, velour_velvet: 1.2 };
+const skinTexCache = new Map();
+/** Foto für ein Design: sofort eine neutrale Fläche, wird beim Laden des Bildes übermalt. */
+function skinTex(name) {
+  let t = skinTexCache.get(name);
+  if (!t) {
+    t = canvasTex(512, 512, g => { g.fillStyle = '#b0a898'; g.fillRect(0, 0, 512, 512); });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    photo(name + '_diff', 512, c => { t.image.getContext('2d').drawImage(c, 0, 0); t.needsUpdate = true; });
+    skinTexCache.set(name, t);
+  }
+  return t;
+}
+/** Farbfelder bzw. Materialfotos eines Designs für die Menüs. */
+function skinSwatch(sk, size) {
+  const box = `display:inline-block;width:${size}px;height:${size}px;border-radius:${Math.round(size / 4.5)}px;margin-right:3px;vertical-align:middle;border:1px solid rgba(255,255,255,.35)`;
+  if (sk.tex) return [...new Set(Object.values(sk.tex))].map(n => `<img src="texturen/${n}_diff.jpg" loading="lazy" style="${box};object-fit:cover">`).join('');
+  return Object.values(sk.colors).map(c => `<span style="${box};background:#${c.toString(16).padStart(6, '0')}"></span>`).join('');
+}
 const skinsOf = grp => Object.keys(FURN_SKINS).filter(id => FURN_SKINS[id].group === grp);
 let _skinRoles = null;
 const skinRoles = () => _skinRoles ||= new Map([
@@ -11180,9 +11522,25 @@ function skinColor(role, c) {
   }
 }
 const skinMatCache = new Map();
-function skinMat(orig, hex) {
-  const k = orig.uuid + '|' + hex;
-  if (!skinMatCache.has(k)) { const m = orig.clone(); m.color.setHex(hex); skinMatCache.set(k, m); }
+/** Material-Variante: Farbe, oder (tex) ein Foto, das maßstabsgetreu in Weltkoordinaten aufgelegt wird. */
+function skinMat(orig, hex, tex, spec) {
+  const k = orig.uuid + '|' + hex + (tex ? '|' + tex + '|' + spec.metal + '|' + spec.rough : '');
+  if (!skinMatCache.has(k)) {
+    const m = orig.clone(); m.color.setHex(hex);
+    if (tex) {
+      const map = skinTex(tex), scale = (SKIN_TEX_SCALE[tex] || 1).toFixed(4);
+      m.map = null; m.metalness = spec.metal ?? 0; m.roughness = spec.rough ?? 0.75; m.metalnessMap = null; m.roughnessMap = null;
+      m.onBeforeCompile = sh => {
+        sh.uniforms.skTex = { value: map };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkP;\nvarying vec3 vSkN;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvSkP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSkN = mat3(modelMatrix) * objectNormal;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D skTex;\nvarying vec3 vSkP;\nvarying vec3 vSkN;')
+          .replace('#include <map_fragment>', `#include <map_fragment>\n{ vec3 an = abs(vSkN); vec2 suv = an.y > max(an.x, an.z) ? vSkP.xz : (an.x > an.z ? vSkP.zy : vSkP.xy); diffuseColor.rgb *= texture2D(skTex, suv * ${scale}).rgb; }`);
+      };
+      m.customProgramCacheKey = () => 'skin' + scale;
+    } else { m.onBeforeCompile = orig.onBeforeCompile; m.customProgramCacheKey = orig.customProgramCacheKey; }   // Putz-/Holzstruktur behalten
+    skinMatCache.set(k, m);
+  }
   return skinMatCache.get(k);
 }
 /** Design auf ein Möbel anwenden (skinId leer = Standard). Nur die Gestell-/Wandfarben ändern sich, Ware & Beschriftung nicht. */
@@ -11191,10 +11549,11 @@ function applySkin(unit, skinId) {
   unit.group.traverse(o => {
     if (!o.isMesh || Array.isArray(o.material) && !o.userData.origMat) return;
     const orig = o.userData.origMat || o.material;
-    if (!roles.has(orig)) return;
+    const role = roles.get(orig) ?? o.userData.skinRole;                       // skinRole: Teile geladener 3D-Modelle
+    if (!role) return;
     o.userData.origMat = orig;
-    const hex = spec ? skinColor(roles.get(orig), spec.colors) : undefined;
-    o.material = hex === undefined ? orig : skinMat(orig, hex);
+    const hex = spec ? skinColor(role, spec.colors) : undefined;
+    o.material = hex === undefined ? orig : skinMat(orig, hex, spec.tex && skinColor(role, spec.tex), spec);
   });
 }
 function buySkin(id) {
@@ -11202,7 +11561,7 @@ function buySkin(id) {
   if (sk.lvl > level()) { toast(`🔒 ${sk.name} gibt es ab Level ${sk.lvl}`, 'bad'); return; }
   if (state.money < sk.price) { toast('Nicht genug Geld!', 'bad'); return; }
   state.money -= sk.price; state.stats.expenses += sk.price; state.skinsOwned[id] = true;
-  cashSound(); toast(`🎨 Design „${sk.name}“ gekauft! Anwenden: Bauplan nehmen → Taste 0`, 'money');
+  cashSound(); toast(`🎨 Design „${sk.name}“ gekauft! ${SKIN_GROUPS[sk.group].store ? 'Hier am PC auf „Anwenden“ klicken' : 'Anwenden: Bauplan nehmen → Taste 0'}`, 'money');
 }
 // Design-Modus im Bauplan (Taste 0)
 build.paint = false; build.skinId = ''; build.paintU = null; build.lastGrp = 'shelves'; build.skinByGrp = {};
@@ -11290,12 +11649,13 @@ function updateBuildPanel() {
     + `<div class="ct${build.paint ? ' sel' : ''}" title="Designs"><span class="k">0</span>🎨</div>`;
   if (build.paint) {
     const grp = build.lastGrp, list = skinList(grp), G = SKIN_GROUPS[grp];
-    const items = list.map(id => {
+    const MAX = 12, from = Math.max(0, Math.min(list.length - MAX, list.indexOf(build.skinId) - 5));   // lange Listen: Ausschnitt um die Auswahl
+    const items = list.slice(from, from + MAX).map(id => {
       const sk = FURN_SKINS[id], sel = id === build.skinId, own = !id || state.skinsOwned[id];
-      const sw = sk ? Object.values(sk.colors).map(c => `<span style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:2px;background:#${c.toString(16).padStart(6, '0')};border:1px solid rgba(255,255,255,.3)"></span>`).join('') : '';
+      const sw = sk ? skinSwatch(sk, 12) : '';
       return `<div class="ci${sel ? ' sel' : ''}${own ? '' : ' lock'}"><span class="k">${sel ? '▶' : ''}</span><span>${sw}${sk ? sk.name : 'Standard'}</span><span>${!sk ? '' : own ? '✔' : '🔒 ' + fmt(sk.price)}</span></div>`;
     }).join('');
-    $('buildCatalog').innerHTML = `<div class="cattabs">${tabs}</div><div class="catname">🎨 Designs · ${G.icon} ${G.name}</div>${items}`;
+    $('buildCatalog').innerHTML = `<div class="cattabs">${tabs}</div><div class="catname">Designs · ${G.name} <span class="muted small" style="font-weight:400">· ${Math.max(0, list.indexOf(build.skinId)) + 1}/${list.length}</span></div>${items}`;
     $('buildDesc').innerHTML = '<span class="muted">Schau auf ein Möbel: das Design wird als Vorschau gezeigt. Klick = anwenden, Shift+Klick = auf alle gleichen Möbel. Neue Designs kaufst du am PC (Reiter 🎨).</span>';
   } else if (build.none) {
     // Nichts gewählt: nur vorhandene Möbel anschauen und verschieben
@@ -12737,6 +13097,28 @@ function renderPost() {
 
 buildColdRoom();  // Lager-Details (Paletten, Markierungen) auch ohne Kühlraum
 ensureStations(); // Werkzeug-Stationen ins Lager (alles nötige ist jetzt definiert)
+{ // Fototexturen für Möbel und Bauteile (Poly Haven, CC0)
+  const use = (name, mats, color, rx = 1, ry = 1, turn = 0) => photo(name, 512, c => {
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry); tx.anisotropy = 8;
+    if (turn) { tx.center.set(0.5, 0.5); tx.rotation = turn; }
+    for (const m of mats) { m.map = tx; if (color !== null) m.color.set(color); m.needsUpdate = true; }
+  });
+  use('brown_planks_03_diff', [UM.pallet, UM.wood, MS.wood], 0xffffff);
+  use('brown_planks_03_diff', [UM.woodDark], 0x8a7a70);
+  use('corrugated_iron_diff', [rolltorMat], 0xd8dde2, 3, 2, Math.PI / 2);
+  use('brown_leather_diff', [MS.chair], 0xffffff);
+}
+if (!location.search.includes('nobake')) for (const o of scene.children) if (o.userData.bake) { try { bakeStatic(...o.userData.bake); } catch (e) { console.warn('Auto verschmelzen:', e); } }
+// Sachliche Oberfläche: Symbolbildchen vor Überschriften und Reitern entfernen (auch in später erzeugten Menüs)
+{
+  const SEL = 'h1, h2, h3, #pcTabs button, #start button, #pause button, .catname';
+  const LEAD = /^(\s*(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+)+\s*/u;
+  const tidy = root => { for (const el of root.querySelectorAll(SEL)) { const n = el.firstChild; if (n?.nodeType !== 3 || !LEAD.test(n.nodeValue)) continue; const t = n.nodeValue.replace(LEAD, ''); if (t.trim() || el.childNodes.length > 1) n.nodeValue = t; } };
+  for (const id of ['start', 'pause', 'computer', 'settings', 'tasks', 'pa', 'clip', 'planView', 'thermo', 'admin', 'summary', 'buildPanel', 'regPanel']) {
+    const el = document.getElementById(id); if (!el) continue;
+    tidy(el); new MutationObserver(() => tidy(el)).observe(el, { childList: true, subtree: true });
+  }
+}
 const clock = new THREE.Clock();
 // Automatische Leistungsanpassung: ruckelt das Spiel dauerhaft, sinkt die Render-Auflösung schrittweise (min. 60 %)
 let perfAcc = 0, perfN = 0, perfLow = 0;
@@ -12745,7 +13127,7 @@ function perfWatch(rawDt) {
   perfAcc += rawDt; perfN++;
   if (perfN < 120) return;
   const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
-  if (avg > 0.036 && perfScale > 0.61) { if (++perfLow >= 2) { perfLow = 0; perfScale = Math.max(0.6, perfScale - 0.1); applySettings(); } }
+  if (avg > 0.025 && perfScale > 0.56) { if (++perfLow >= 2) { perfLow = 0; perfScale = Math.max(0.55, perfScale - 0.15); applySettings(); } }
   else perfLow = 0;
 }
 function loop() {
@@ -12767,7 +13149,7 @@ window.game = { state, player, slots, boxes, customers, checkouts, workers, PROD
   dropTool, pickTool, returnTool, toolState, rollWeather, toast, enterRegister, leaveRegister, scanNext,
   update, buyUpgrade, hire, fire, saveGame, readSave, findPath, openChange, units, build, toggleBuild, buildClick,
   cityPeople, applyWeather, asphaltMat, cars, startDrag, endDrag, dragTick, posClick, drawPos, addItemToSlot, placeItemFrom, openPA, closePA, paTick, truckDeliver, truckQ, boxes, makePerson, colliders, inBox, makeToolModel, post, settings, applySettings, hire, workers, openTasks, closeTasks, changePrice, tagOutdated, mentionedProducts, paBoosted, rushTick, slotCap, updateTag, wallMounts, syncCams, pruneCameras, camSees, anyCamSees, addUnit, destroyUnit, cctvCams, cctvSel, cctvSwitch, cctvTick, drawSecBoard, cctvRT, secBoardCanvas, bump, theftEvent, renderer, scene,
-  FURN_SKINS, applySkin, buySkin, enterPaint, applyPaint, cycleSkin, paintTick, skinGroupOf, camera, ray, updateTarget, interactables, blockers, rackAllows, allowSummary, drawClipboard, storeHeldOnRack, openClip, findRackSlot,
+  FURN_SKINS, setStoreLook, applySkin, buySkin, enterPaint, applyPaint, cycleSkin, paintTick, skinGroupOf, camera, ray, updateTarget, interactables, blockers, rackAllows, allowSummary, drawClipboard, storeHeldOnRack, openClip, findRackSlot,
   toggleDiscount, startPowerOut, endPowerOut, startLeak, repairLeak, spawnMouse, doInventory, complainBox, deliverOrdered, spawnStrayCart, grabCart,
   returnPushedCart, trainWorker, employeeOfMonth, strayCarts, mice, leaks, inspectors, Inspector, showSummary, nearExpiry, cartPushTick,
   standPoint, counterSpot, clerkSpot, navCheck: p => { const k = cellIdx(p.x, p.z); return { blocked: navBlocked[k], reached: navParent[k] !== -1 }; },

@@ -14,7 +14,7 @@ Zum Laden der Figuren und der Loader-Bibliothek ist eine Internetverbindung nöt
 - `index.html` – das Spiel
 - `three.min.js` – three.js r159 (MIT-Lizenz)
 - `figuren/ara/` – 3D-Figuren (GLB)
-- `texturen/` – Fototexturen für Boden, Wände, Holz (Poly Haven, CC0)
+- `texturen/` – Fototexturen für Boden, Wände, Holz, Straßen, Gras, Gehweg, Backstein und die Foto-Designs für Möbel & Wände (Poly Haven, CC0)
 - `modelle/` – 3D-Modelle für Möbel und Ware (Poly Haven, CC0; noch nicht alle im Spiel verwendet)
 - `Mein Markt starten.bat` – Startdatei
 
