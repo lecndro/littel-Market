@@ -252,6 +252,8 @@
     <h1>Pause</h1>
     <p>Klicke, um weiterzuspielen.</p>
     <button id="btnResume" class="big">Weiter</button>
+    <div style="margin-top:10px"><button id="btnToMenu" class="gray">⬅ Zurück zur Spielauswahl</button></div>
+    <p style="font-size:12px;opacity:.7;margin:6px 0 0">Der Spielstand wird dabei gespeichert.</p>
     <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
       <button id="btnSettingsPause" class="gray">⚙ Einstellungen</button>
       <button id="btnAdminPause" class="gray">🛠 Admin (F9)</button>
@@ -2028,23 +2030,45 @@ let sepGrid = new Map();
 function separatePeople(dt) {
   const list = [...customers, ...workers, ...(typeof inspectors !== 'undefined' ? inspectors : [])].filter(w => w.group && w.group.visible !== false);
   if (list.length < 2) return;
-  const CS = 0.7, R = 0.6, key = (i, j) => i * 73856 + j * 19349;
+  const CS = 1.1, R = 0.65, AHEAD = 1.1, key = (i, j) => i * 73856 + j * 19349;
   sepGrid.clear();
   for (const w of list) { const p = w.group.position, k = key(Math.floor(p.x / CS), Math.floor(p.z / CS)); let a = sepGrid.get(k); if (!a) sepGrid.set(k, a = []); a.push(w); }
   const free = (x, z) => !colliders.some(c => c.minX < 1e5 && inBox(c, x, z, 0.12));
   const kk = Math.min(1, dt * 9);
   for (const w of list) {
     const p = w.group.position, ci = Math.floor(p.x / CS), cj = Math.floor(p.z / CS);
-    let px = 0, pz = 0;
+    const walking = !!w.path?.length;
+    // Blickrichtung und „rechts davon“: wer läuft, weicht jemandem vor sich rechtzeitig nach rechts aus (so kommen Entgegenkommende aneinander vorbei)
+    const fx = Math.sin(w.faceAngle || 0), fz = Math.cos(w.faceAngle || 0), rx = -fz, rz = fx;
+    if (w.ghost > 0) w.ghost -= dt;
+    let px = 0, pz = 0, sx = 0, sz = 0, near = false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const a = sepGrid.get(key(ci + i, cj + j)); if (!a) continue;
       for (const o of a) {
         if (o === w) continue;
         const q = o.group.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
-        if (d < R) { const m = d < 0.01 ? 0.01 : d, push = (R - m) * 0.85; px += (dx / m) * push; pz += (dz / m) * push; if (d < 0.01) { px += (Math.random() - 0.5) * 0.02; pz += (Math.random() - 0.5) * 0.02; } }
+        if (d < AHEAD && walking && -(dx * fx + dz * fz) > d * 0.5) { near = true; const s = (AHEAD - d) * 1.6 * dt; sx += rx * s; sz += rz * s; }
+        if (d < R) {
+          near = true;
+          const m = d < 0.01 ? 0.01 : d, push = (R - m) * (walking || !o.path?.length ? 0.85 : 0.2); // Stehende machen Gehenden nur wenig Platz
+          px += (dx / m) * push; pz += (dz / m) * push; if (d < 0.01) { px += rx * 0.05; pz += rz * 0.05; }
+        }
       }
     }
-    if (px || pz) { const nx = p.x + px * kk, nz = p.z + pz * kk; if (free(nx, nz)) { p.x = nx; p.z = nz; } else if (free(nx, p.z)) p.x = nx; else if (free(p.x, nz)) p.z = nz; }
+    // Hängt jemand fest (kommt trotz Weg kaum voran)? Ziel besetzt → hier ankommen; sonst kurz vorbeischlüpfen
+    if (!walking) w.sepRef = null;
+    else if (!w.sepRef) w.sepRef = { x: p.x, z: p.z, t: 0 };
+    else if ((w.sepRef.t += dt) > 1.4) {
+      if (near && Math.hypot(p.x - w.sepRef.x, p.z - w.sepRef.z) < 0.35) {
+        const t = w.path[0];
+        if (w.path.length === 1 && Math.hypot(t.x - p.x, t.z - p.z) < 1.1) w.path[0] = { x: p.x, z: p.z };
+        else w.ghost = 1.2;
+      }
+      w.sepRef = { x: p.x, z: p.z, t: 0 };
+    }
+    if (w.ghost > 0) continue;
+    const mx = px * kk + sx, mz = pz * kk + sz;
+    if (mx || mz) { const nx = p.x + mx, nz = p.z + mz; if (free(nx, nz)) { p.x = nx; p.z = nz; } else if (free(nx, p.z)) p.x = nx; else if (free(p.x, nz)) p.z = nz; }
   }
 }
 // Distanz-Culling: Möbel (samt Ware) weit vom Spieler werden gar nicht erst gezeichnet – spart Draw-Calls und Schattenbild
@@ -7100,20 +7124,14 @@ class Customer extends Walker {
       else if (state.upgrades.baskets && gearFree('basket') > 0) this.containerKind = 'basket';
       const limit = this.containerKind === 'cart' ? 99 : this.containerKind === 'basket' ? 5 : 2;
       if (this.list.length > limit) { this.list.length = limit; this.lacksGear = true; }
-      if (this.containerKind) {
-        this.bigCart = this.containerKind === 'cart';
-        this.container = this.bigCart ? makeCart() : makeBasket();
-        if (this.bigCart) this.container.position.set(0, 0, 0.62);
-        else this.container.position.set(0.34, 0.62, 0.08);
-        this.group.add(this.container);
-      }
+      if (this.containerKind) this.bigCart = this.containerKind === 'cart';   // vorerst nur reserviert – genommen wird erst im Laden (takeGear)
     }
     // (Familien haben immer ein Kind dabei – siehe oben: das Kind läuft als eigene Figur auf der Spur des Elternteils)
     // Anklickbar (Ansprechen / Dieb festhalten)
     this.hit = new THREE.Mesh(custHitGeo, invisibleMat);
     this.hit.position.y = 0.9; this.hit.userData = { type: 'customer', cust: this };
     this.group.add(this.hit); interactables.push(this.hit);
-    this.walkIn(() => { doorChime(); this.goTo({ x: rand(-0.8, 0.8), z: 11 }, () => {
+    this.walkIn(() => { doorChime(); this.takeGear(() => this.goTo({ x: rand(-0.8, 0.8), z: 11 }, () => {
       const rain = state.weather === 'rain';
       if (Math.random() < (rain ? 0.3 : 0.06)) spawnLitter('dirt', this.pos.x, this.pos.z - 0.3); // dreckige Schuhe
       if (rain && Math.random() < 0.1) spawnLitter('puddle', this.pos.x + 0.4, this.pos.z - 0.6); // nasser Schirm
@@ -7124,7 +7142,33 @@ class Customer extends Walker {
       const dep = !this.thief && Math.random() < 0.25 ? nearestDeposit(this.pos) : null;
       if (dep) return this.returnBottles(dep);
       this.nextItem();
-    }); });
+    })); });
+  }
+  /** Platz neben dem Korb- bzw. Wagenstapel am Eingang. */
+  gearSpot() { return this.bigCart ? { x: 2.7, z: 13.2 } : { x: -2.35, z: 13.2 }; }
+  /** Im Laden zum Stapel gehen, zugreifen und Korb/Wagen nehmen. */
+  takeGear(cb) {
+    if (!this.containerKind) return cb();
+    this.goTo(this.gearSpot(), () => {
+      this.faceAngle = this.bigCart ? Math.PI / 2 : -Math.PI / 2; this.reaching = true;
+      this.after(0.8, () => {
+        this.reaching = false;
+        this.container = this.bigCart ? makeCart() : makeBasket();
+        if (this.bigCart) this.container.position.set(0, 0, 0.62);
+        else this.container.position.set(0.34, 0.62, 0.08);
+        this.group.add(this.container);
+        cb();
+      });
+    });
+  }
+  /** Beim Gehen Korb/Wagen am Eingang zurückstellen, dann den Laden verlassen. */
+  returnGearAndLeave() {
+    const done = () => this.walkOut(() => { this.remove(); removeFrom(customers, this); });
+    if (!this.container) { this.containerKind = null; return done(); }
+    this.goTo(this.gearSpot(), () => {
+      this.group.remove(this.container); this.container = null; this.containerKind = null; this.minis = [];
+      done();
+    });
   }
   /** Ankunft: 55 % steigen aus einem freien, geparkten Auto (zwischen den Wagen), sonst kommen sie zu Fuß von der Straße. */
   pickArrival() {
@@ -7545,7 +7589,7 @@ class Customer extends Walker {
       });
       return;
     }
-    this.walkOut(() => { this.remove(); removeFrom(customers, this); });
+    this.returnGearAndLeave();
   }
   update(dt) {
     if (this.freezeT > 0) { this.freezeT -= dt; return; } // vom Alarm erschrocken
@@ -10356,6 +10400,8 @@ function beginGame() {
   lock();
 }
 $('btnResume').addEventListener('click', () => lock());
+// zurück zur Spielstand-Auswahl: speichern und die Seite neu laden (setzt den ganzen Markt sauber zurück)
+$('btnToMenu').addEventListener('click', () => { saveGame(false); location.reload(); });
 
 addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -12227,7 +12273,8 @@ const basketSign = gearSignMat('🧺 KÖRBE', '#c0392b'), cartSign = gearSignMat
 let gearShown = '';
 /** Stapel neu aufbauen – zeigt immer, wie viele Körbe/Wagen gerade frei sind. */
 function buildEntranceGear() {
-  const fb = Math.max(0, gearFree('basket')), fc = Math.max(0, gearFree('cart'));
+  const waiting = kind => customers.filter(c => c.containerKind === kind && !c.container).length;   // reserviert, aber noch nicht genommen: steht noch im Stapel
+  const fb = Math.max(0, gearFree('basket') + waiting('basket')), fc = Math.max(0, gearFree('cart') + waiting('cart'));
   const key = `${state.upgrades.baskets}|${state.upgrades.carts}|${fb}|${fc}`;
   if (key === gearShown) return;
   gearShown = key;
